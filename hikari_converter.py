@@ -2321,7 +2321,7 @@ def feature_check_status():
         err("template      : tidak ada")
     ecfg = load_emoji_cfg()
     ok(f"profil ISP    : {C.GREEN}{ISP_PROFILES[load_settings()['isp']]['label']}{C.RESET}")
-    ok(f"emoji node    : {C.GREEN}{'ON' if ecfg['enabled'] else 'OFF'}{C.RESET} ({len(ecfg['emojis'])} emoji)")
+    ok(f"emoji node    : {C.GREEN}{'ON' if ecfg['enabled'] else 'OFF'}{C.RESET} ({len(ecfg['methods'])} metode)")
     if EMOJI_WARNING:
         warn(EMOJI_WARNING)
     n_rs = len(os.listdir(RULESET_SOURCE)) if os.path.isdir(RULESET_SOURCE) else 0
@@ -3867,7 +3867,7 @@ def feature_misc_info():
     tpl = find_template()
     print(f"  Template aktif: {os.path.relpath(tpl, SCRIPT_DIR) if tpl else '-'}  (versi {template_version(tpl) or '?'})")
     ecfg = load_emoji_cfg()
-    print(f"  Emoji node    : {'ON' if ecfg['enabled'] else 'OFF'} ({len(ecfg['emojis'])} emoji)")
+    print(f"  Emoji node    : {'ON' if ecfg['enabled'] else 'OFF'} ({len(ecfg['methods'])} metode)")
     print(f"  Folder script : {SCRIPT_DIR}")
     print(f"  Folder hasil  : {BASE_DIR}")
     pause()
@@ -4245,7 +4245,7 @@ def ensure_emoji_file():
     """Pastikan emoji.json ada (isi bawaan) supaya gampang diedit manual maupun lewat menu."""
     if not os.path.isfile(EMOJI_PATH):
         try:
-            save_emoji_cfg({"enabled": True, "emojis": list(DEFAULT_EMOJIS)})
+            save_emoji_cfg({"enabled": True, "methods": dict(DEFAULT_EMOJI_MAP)})
         except OSError:
             pass
 

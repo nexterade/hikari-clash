@@ -3,6 +3,11 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.15.1] - 2026-12-09
+
+### Diperbaiki
+- Menu 3 (Check Status) dan Misc → Info Lingkungan crash `KeyError: 'emojis'` karena masih membaca format emoji lama (daftar acak) padahal emoji kini per metode (`methods`, sejak 0.10.0). Sekarang menampilkan jumlah metode ("N metode"). `emoji.json` bawaan yang dibuat otomatis juga memakai format `methods` langsung.
+
 ## [0.15.0] - 2026-12-09
 
 ### Ditambahkan
