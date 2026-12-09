@@ -11,7 +11,9 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hikari_converter as h   # noqa: E402
+from legacy_template import pin_v1   # noqa: E402
 import yaml                    # noqa: E402
 
 VLESS = ("vless://11111111-2222-3333-4444-555555555555@example.com:443?security=tls&type=ws&host=example.com"
@@ -26,6 +28,7 @@ def _w(path, text=""):
 
 class Base(unittest.TestCase):
     def setUp(self):
+        pin_v1(self, h)
         self._saved = (h.BASE_DIR, h.SETTINGS_PATH, h.SNIFFER_OUT_DIR)
         self._tmp = tempfile.TemporaryDirectory()
         h.BASE_DIR = os.path.join(self._tmp.name, "hasil")
@@ -165,7 +168,7 @@ class GenerateFlow(Base):
         self.assertTrue(os.path.isfile(os.path.join(self.out("box"), "proxy", "indosat", "trial.yaml")))
 
     def test_custom_operator_name(self):
-        self.run_flow(lambda: h._generate_and_report([h.convert_line(VLESS)]), ["b", "1", "8", "My Isp", "", "", ""])
+        self.run_flow(lambda: h._generate_and_report([h.convert_line(VLESS)]), ["b", "1", "9", "My Isp", "", "", ""])
         self.assertTrue(os.path.isfile(os.path.join(self.out("box"), "my-isp.yaml")))
 
 

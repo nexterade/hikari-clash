@@ -10,7 +10,9 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hikari_converter as h   # noqa: E402
+from legacy_template import pin_v1   # noqa: E402
 import mrs_codec               # noqa: E402
 import routetest               # noqa: E402
 import nodetest                # noqa: E402
@@ -38,14 +40,15 @@ class Paths(unittest.TestCase):
         self.assertIn("config_v1.0.yaml", masters)          # v1.0 tetap utuh
         self.assertIn("config_v1.1.yaml", masters)          # v1.1 tetap utuh
         self.assertIn("config_v1.2.yaml", masters)          # v1.2 tetap utuh
-        self.assertEqual(masters[-1], "config_v1.3.yaml")
+        self.assertIn("config_v1.3.yaml", masters)          # v1.3 tetap utuh
+        self.assertEqual(masters[-1], "config_v2.0.yaml")
         self.assertEqual([f for f in os.listdir(ROOT) if f.startswith("config-template")], [])
 
 
 class Emoji(unittest.TestCase):
     EXPECT = {"original": "🌠", "cloudfront": "🌌", "bug-sni": "🎬", "bug-addr": "💭", "ip-edge": "🐬", "sni-ip": "☕",
               "bug-addr-sni": "🏞️", "ip-bug-sni": "🏖️", "wildcard": "🏙️", "wildcard-sni": "🌇", "host-bug": "🌁",
-              "host-bug-sni": "🪲", "ganti-path": "🧸"}
+              "host-bug-sni": "🌃", "ganti-path": "🧸"}
 
     def test_default_map_matches_spec(self):
         self.assertEqual(h.DEFAULT_EMOJI_MAP, self.EXPECT)
@@ -523,6 +526,7 @@ class RepoLinksV08(unittest.TestCase):
 
 class RegenerateAndMenu(unittest.TestCase):
     def setUp(self):
+        pin_v1(self, h)
         self._saved = (h.BASE_DIR, h.SETTINGS_PATH, h.TEMPLATE_DIR, h.TEMPLATE_PATH)
         self._tmp = tempfile.TemporaryDirectory()
         h.BASE_DIR = os.path.join(self._tmp.name, "hasil")
@@ -795,6 +799,7 @@ class TemplateV11(unittest.TestCase):
     """Template v1.1: 🗺️ Public jadi grup (bukan node), provider 📄 Free & 📑 Keyring, nama 🐦 Free dibetulkan."""
 
     def setUp(self):
+        pin_v1(self, h)
         import yaml
         self.yaml = yaml
         self.path = os.path.join(h.TEMPLATE_DIR, "config_v1.1.yaml")

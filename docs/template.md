@@ -2,7 +2,28 @@
 
 > [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi)
 
-## 🧩 Isi Template & Group
+## 🪲 Template v2.0: satu config untuk semua operator
+
+Mulai `config_v2.0.yaml`, hasil generate hanya **satu `config.yaml`** untuk semua operator (bukan `<operator>.yaml` per operator seperti v1.x). Operator dipilih di dashboard lewat grup **🪲 OPERATOR**, yang ada di pilihan **🧩 INJECT**. Saat Convert, operator yang kamu pilih hanya menentukan **folder tempat node ditulis** (`proxy/<operator>/active.yaml` atau `trial.yaml`); file semua operator lain dibuat kosong (`proxies: []`) dan tidak pernah ditimpa.
+
+| Folder node | Group (select, hidden · url-test, hidden) | Provider (file) |
+|---|---|---|
+| `proxy/byu/` | **🪲 BYU** · **💫 BYU AUTO** | 🗳️ BYU Active · 📅 BYU Trial |
+| `proxy/telkomsel/` | **🪲 TELKOMSEL** · **💫 TELKOMSEL AUTO** | 🗳️ TELKOMSEL Active · 📅 TELKOMSEL Trial |
+| `proxy/xl/` | **🪲 XL AXIATA** · **💫 XL AXIATA AUTO** | 🗳️ XL AXIATA Active · 📅 XL AXIATA Trial |
+| `proxy/axis/` | **🪲 AXIS** · **💫 AXIS AUTO** | 🗳️ AXIS Active · 📅 AXIS Trial |
+| `proxy/smartfren/` | **🪲 SMARTFREN** · **💫 SMARTFREN AUTO** | 🗳️ SMARTFREN Active · 📅 SMARTFREN Trial |
+| `proxy/three/` | **🪲 THREE** · **💫 THREE AUTO** | 🗳️ THREE Active · 📅 THREE Trial |
+| `proxy/indosat/` | **🪲 INDOSAT** · **💫 INDOSAT AUTO** | 🗳️ INDOSAT Active · 📅 INDOSAT Trial |
+| `proxy/other/` | **🪲 OTHER** · **💫 OTHER AUTO** | 🗳️ OTHER Active · 📅 OTHER Trial |
+
+- **🪲 <OPERATOR>**: select, dimulai dari **💫 <OPERATOR> AUTO**, lalu node satu per satu. Dua-duanya `hidden`; untuk memilih node manual dari semua operator pakai **🗳️ PROXY LIST**.
+- **💫 AUTO MODE**, **💫 FALLBACK**, **🗳️ PROXY LIST** memakai semua provider operator. Node operator lain tidak hidup di SIM yang sedang dipakai, jadi health-check menyingkirkannya sendiri *(dugaan dari cara kerja health-check, belum diuji di perangkat)*.
+- Provider umum `🗳️ Active` / `📅 Trial` dihapus; node tanpa operator masuk **OTHER**. Rule, DNS, sniffer, 🗃️ UPDATER, ☘️ FREE NODE, dan 🧊 KEYRING sama dengan v1.3.
+- Profil DNS ISP (mis. XL) tidak lagi mengikuti operator karena config-nya satu; atur lewat menu DNS (`settings.json`).
+- Nama operator di template tetap: nama sendiri tidak dikenali (tidak ada folder/provider untuknya). Tambah operator = tambah provider + grup di template.
+
+## 🧩 Isi Template & Group (v1.3; v2.0 menambah grup operator di atas)
 
 Urutan rule = prioritas (atas ke bawah):
 
@@ -40,7 +61,7 @@ Node gratis datang dari dua provider:
 | **📑 Keyring** | `http` → `proxy/subs.yaml` | Node dari `subscription.yaml` repo, di-update lewat group 🗃️ UPDATER (node dulu, langsung/DIRECT kalau node mati) |
 | **📄 Free** | `file` → `proxy/free.yaml` | Khusus keluaran **sub2yaml**: diisi lewat `1 → 4` (file kosong `proxies: []` dibuat otomatis saat generate, tidak pernah ditimpa) |
 
-Nama group di tabel ini identik dengan `template/config_v1.3.yaml`. Kalau kamu mengganti nama di template, ganti juga di `rules:` dan `proxies:` group yang mengacu ke nama itu. Validator (menu 4) menandai referensi yang salah.
+Nama group di tabel ini identik dengan `template/config_v1.3.yaml` (v2.0: lihat bagian operator di atas). Kalau kamu mengganti nama di template, ganti juga di `rules:` dan `proxies:` group yang mengacu ke nama itu. Validator (menu 4) menandai referensi yang salah.
 
 ## 📚 Ruleset
 

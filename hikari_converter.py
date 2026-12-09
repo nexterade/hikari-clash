@@ -71,7 +71,7 @@ DEFAULT_EMOJI_MAP = {
     "wildcard":     "🏙️",
     "wildcard-sni": "🌇",
     "host-bug":     "🌁",
-    "host-bug-sni": "🪲",
+    "host-bug-sni": "🌃",
     "ganti-path":   "🧸",
 }
 EMOJI_METHOD_LABEL = {
@@ -146,7 +146,8 @@ ISP_PLATFORMS = ("nikki", "openclash")      # profil ISP hanya disuntik ke platf
 
 # Operator/ISP: menentukan nama file config (<operator>.yaml) dan folder provider (proxy/<operator>/).
 OPERATORS = {"xl": "XL", "axis": "Axis", "smartfren": "Smartfren", "telkomsel": "Telkomsel",
-             "byu": "by.U", "indosat": "Indosat", "three": "Three"}
+             "byu": "by.U", "indosat": "Indosat", "three": "Three", "other": "Other"}
+MULTI_OPERATOR_GROUP = "🪲 OPERATOR"       # template v2.0+: satu config.yaml untuk semua operator (node di proxy/<operator>/)
 OPERATOR_ISP = {"xl": "xl"}                 # operator -> profil DNS ISP (ISP_PROFILES); lainnya = "none"
 
 
@@ -157,8 +158,22 @@ def safe_name(raw):
     return s[:40]
 
 
-def config_filename(operator=None):
-    return f"{operator}.yaml" if operator else "config.yaml"
+def config_filename(operator=None, multi=False):
+    """<operator>.yaml (template lama); config.yaml bila tanpa operator atau template multi-operator (v2.0+)."""
+    return "config.yaml" if multi or not operator else f"{operator}.yaml"
+
+
+def is_multi_operator(cfg):
+    """True bila config/template memuat grup 🪲 OPERATOR (satu config untuk semua operator)."""
+    groups = cfg.get("proxy-groups") if isinstance(cfg, dict) else None
+    return any(isinstance(g, dict) and g.get("name") == MULTI_OPERATOR_GROUP for g in groups or [])
+
+
+def template_is_multi(path=None):
+    try:
+        return is_multi_operator(load_template_cfg(path))
+    except Exception:
+        return False
 
 
 def isp_for_operator(operator):
@@ -1261,13 +1276,21 @@ def setup_full_config(proxies, target_name, platform, provider_mode="template", 
     P = PLATFORMS[platform]
     out_dir = os.path.join(BASE_DIR, P["out"])
     operator = safe_name(operator) or None
-    if operator and isp is None:
+    multi = template_is_multi(tpl)
+    if multi:
+        operator = operator or "other"      # node tetap masuk proxy/<operator>/ yang diacu template
+        if operator not in OPERATORS:
+            return None, [], [], f"operator '{operator}' tidak ada di template multi-operator (pilih: {', '.join(OPERATORS)})"
+        isp = None                          # satu config untuk semua operator: profil DNS ISP ikut pengaturan menu DNS
+    elif operator and isp is None:
         isp = isp_for_operator(operator)
     proxy_dir = os.path.join(out_dir, P["proxy_dir"])          # free.yaml / subs.yaml bersama
     user_dir = os.path.join(proxy_dir, operator) if operator else proxy_dir   # active.yaml / trial.yaml per operator
     try:
         os.makedirs(user_dir, exist_ok=True)
-        cfg, notes = build_config(read_text(tpl), platform, provider_mode, secret_mode, isp, operator)
+        cfg, notes = build_config(read_text(tpl), platform, provider_mode, secret_mode, isp, None if multi else operator)
+        if multi:
+            notes.append(f"template multi-operator: satu config.yaml untuk semua operator; node baru masuk proxy/{operator}/{target_name}")
         masters = list_master_templates()
         if masters and os.path.abspath(tpl) == os.path.abspath(TEMPLATE_PATH):
             have, latest = template_version(tpl), template_version(masters[-1])
@@ -1291,13 +1314,14 @@ def setup_full_config(proxies, target_name, platform, provider_mode="template", 
         for pv in (cfg.get("proxy-providers") or {}).values():
             if not isinstance(pv, dict) or not isinstance(pv.get("path"), str):
                 continue
-            fname = os.path.basename(pv["path"])
-            if fname in USER_NODE_FILES:
+            i = pv["path"].find(P["proxy_dir"] + "/")
+            rel = pv["path"][i + len(P["proxy_dir"]) + 1:] if i >= 0 else os.path.basename(pv["path"])
+            dest = os.path.normpath(os.path.join(proxy_dir, rel))
+            base = os.path.normpath(proxy_dir)
+            if os.path.commonpath([dest, base]) != base or os.path.exists(dest):   # di luar proxy/ atau sudah ada: jangan timpa
                 continue
-            dest = os.path.join(proxy_dir, fname)
-            if os.path.exists(dest):
-                continue
-            seed = SEED_FILES.get(fname)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            seed = SEED_FILES.get(os.path.basename(dest))
             if seed and os.path.isfile(seed):
                 shutil.copyfile(seed, dest)
             elif pv.get("type") == "file":
@@ -1309,7 +1333,7 @@ def setup_full_config(proxies, target_name, platform, provider_mode="template", 
             shutil.rmtree(target_rules)
         shutil.copytree(RULESET_SOURCE, target_rules)
 
-        with open(os.path.join(out_dir, config_filename(operator)), "w", encoding="utf-8") as f:
+        with open(os.path.join(out_dir, config_filename(operator, multi)), "w", encoding="utf-8") as f:
             f.write(render_config(cfg, platform, "v3"))
     except PermissionError as e:
         return None, [], [], f"PermissionError: {e}. Taruh folder script di /storage/emulated/0/ (bukan ~ Termux)."
@@ -1956,12 +1980,17 @@ def _ask_operator(default=None):
     """Tanya operator/ISP. Return nama aman (mis. 'xl', 'byu'). Enter = `default` (operator terakhir) kalau ada.
     Nomor atau nama; [8] / nama lain = ketik sendiri. Jawaban kosong tanpa default ditolak (ditanya ulang)."""
     print(); section("Operator / ISP")
-    print(f"  {C.DIM}Menentukan nama file (<operator>.yaml) dan folder provider (proxy/<operator>/).{C.RESET}")
+    multi = template_is_multi()
+    if multi:
+        print(f"  {C.DIM}Menentukan folder node (proxy/<operator>/). Config-nya satu untuk semua operator (config.yaml).{C.RESET}")
+    else:
+        print(f"  {C.DIM}Menentukan nama file (<operator>.yaml) dan folder provider (proxy/<operator>/).{C.RESET}")
     keys = list(OPERATORS)
     for i, k in enumerate(keys, 1):
-        extra = f"  {C.DIM}(+DNS {', '.join(ISP_PROFILES['xl']['ips'])} di Nikki/OpenClash){C.RESET}" if k == "xl" else ""
-        print(f"  {C.CYAN}[{i}]{C.RESET} {OPERATORS[k]:<10}{C.DIM}→ {k}.yaml{C.RESET}{extra}")
-    print(f"  {C.CYAN}[{len(keys) + 1}]{C.RESET} Lainnya    {C.DIM}(ketik nama sendiri){C.RESET}")
+        extra = f"  {C.DIM}(+DNS {', '.join(ISP_PROFILES['xl']['ips'])} di Nikki/OpenClash){C.RESET}" if k == "xl" and not multi else ""
+        print(f"  {C.CYAN}[{i}]{C.RESET} {OPERATORS[k]:<10}{C.DIM}→ {f'proxy/{k}/' if multi else k + '.yaml'}{C.RESET}{extra}")
+    if not multi:
+        print(f"  {C.CYAN}[{len(keys) + 1}]{C.RESET} Lainnya    {C.DIM}(ketik nama sendiri){C.RESET}")
     print(sep(50))
     hint = f"Enter = {default}" if default else "wajib diisi"
     while True:
@@ -1974,13 +2003,15 @@ def _ask_operator(default=None):
             n = int(raw)
             if 1 <= n <= len(keys):
                 return keys[n - 1]
-            if n == len(keys) + 1:
+            if n == len(keys) + 1 and not multi:
                 name = safe_name(ask("  Nama operator (huruf/angka) ❯ "))
                 if name:
                     return name
                 err("Nama tidak valid."); continue
             err("Nomor di luar daftar."); continue
         name = safe_name(raw)
+        if multi and name not in OPERATORS:
+            err(f"Operator '{truncate(raw, 20)}' tidak ada di template (pilih: {', '.join(OPERATORS)})."); continue
         if name and name == raw.strip().lower().replace(" ", "-"):
             return name
         err(f"Nama '{truncate(raw, 20)}' tidak valid (hanya huruf, angka, . _ -).")
@@ -2044,7 +2075,7 @@ def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=N
     if error:
         err(f"Gagal: {error}\n"); pause(); return
 
-    cfg_name = config_filename(operator)
+    cfg_name = config_filename(operator, template_is_multi())
     ok(f"Config {P['label']} siap di:\n  {C.BOLD}{C.CYAN}{out_dir}/{C.RESET}")
     print(f"  {C.DIM}├── {cfg_name}{C.RESET}")
     print(f"  {C.DIM}├── {P['proxy_dir']}/{operator}/{target_name} ({len(proxies)} {node_label}){C.RESET}")
@@ -2069,7 +2100,8 @@ def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=N
     print()
     if plat == "box":
         print(f"{C.YELLOW}💡 BOX ANDROID:{C.RESET} copy SEMUA isi folder di atas ke {C.BOLD}/data/adb/box/clash/{C.RESET}")
-        print(f"   {C.DIM}Kalau Box-mu membaca config.yaml, salin/ganti nama {cfg_name} jadi config.yaml.{C.RESET}")
+        if cfg_name != "config.yaml":
+            print(f"   {C.DIM}Kalau Box-mu membaca config.yaml, salin/ganti nama {cfg_name} jadi config.yaml.{C.RESET}")
     elif plat == "nikki":
         print(f"{C.YELLOW}💡 NIKKI:{C.RESET}")
         print(f"   1. {C.BOLD}{cfg_name}{C.RESET} → {C.BOLD}/etc/nikki/profiles/{C.RESET}")
@@ -4177,6 +4209,13 @@ def box_activate(bx, info, name, restart_hint=True):
     return True
 
 
+def _cfg_is_multi(path):
+    try:
+        return is_multi_operator(yaml.safe_load(read_text(path)))
+    except Exception:
+        return False
+
+
 def box_install_flow(src_dir=None, operator=None, bx=None, info=None):
     """Pasang hasil generate Box ke perangkat (dengan persetujuan), opsional aktifkan + restart."""
     if bx is None:
@@ -4195,9 +4234,19 @@ def box_install_flow(src_dir=None, operator=None, bx=None, info=None):
         if pick == "0":
             return
         operator = os.path.splitext(files[int(pick) - 1])[0]
-    cfg_local = os.path.join(src_dir, f"{operator}.yaml")
+    multi_cfg = os.path.join(src_dir, "config.yaml")
+    op_cfg = os.path.join(src_dir, f"{operator}.yaml") if operator not in (None, "config") else None
+    multi = os.path.isfile(multi_cfg) and _cfg_is_multi(multi_cfg) and (
+        op_cfg is None or not os.path.isfile(op_cfg) or os.path.getmtime(multi_cfg) >= os.path.getmtime(op_cfg))   # ada dua-duanya: yang terbaru
+    if multi:
+        if operator in (None, "config"):
+            operator = _ask_operator(load_settings()["operator"] or None)
+        cfg_name = "config.yaml"
+    else:
+        cfg_name = f"{operator}.yaml"
+    cfg_local = os.path.join(src_dir, cfg_name)
     if not os.path.isfile(cfg_local) or not os.path.isdir(os.path.join(src_dir, PLATFORMS["box"]["proxy_dir"], operator)):
-        err(f"Hasil '{operator}' tidak lengkap (butuh {operator}.yaml dan proxy/{operator}/). Generate ulang dengan operator.")
+        err(f"Hasil '{operator}' tidak lengkap (butuh {cfg_name} dan proxy/{operator}/). Generate ulang dengan operator.")
         pause(); return
     try:
         warns = bx.port_warnings(bx.config_summary(read_text(cfg_local)), info)
@@ -4209,14 +4258,14 @@ def box_install_flow(src_dir=None, operator=None, bx=None, info=None):
     running = bx.is_running(info)[0]
     if running:
         warn("Box sedang berjalan. Dokumentasi BFR menyarankan mengubah config saat Box berhenti.")
-    plan = bx.plan_install(src_dir, operator, info)
-    print(f"\n  Tujuan: {C.BOLD}{info['clash_dir']}/{operator}.yaml{C.RESET}, {info['provide_path']}/{operator}/, {info['clash_dir']}/ruleset/")
+    plan = bx.plan_install(src_dir, operator, info, cfg_name=cfg_name, all_operators=multi)
+    print(f"\n  Tujuan: {C.BOLD}{info['clash_dir']}/{cfg_name}{C.RESET}, {info['provide_path']}/{operator}/, {info['clash_dir']}/ruleset/")
     if not _box_run(bx, f"Pasang '{operator}' ke Box", plan):
         pause(); return
     activated = False
-    if info["config_name"] != f"{operator}.yaml":
-        if ask_yn(f"\n{C.YELLOW}Jadikan {operator}.yaml config aktif Box (ubah settings.ini)? (Y/n) ❯{C.RESET} ", default=True):
-            activated = box_activate(bx, info, f"{operator}.yaml", restart_hint=False)
+    if info["config_name"] != cfg_name:
+        if ask_yn(f"\n{C.YELLOW}Jadikan {cfg_name} config aktif Box (ubah settings.ini)? (Y/n) ❯{C.RESET} ", default=True):
+            activated = box_activate(bx, info, cfg_name, restart_hint=False)
     else:
         activated = True
     if running:

@@ -12,7 +12,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import boxutil as bx            # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hikari_converter as h    # noqa: E402
+from legacy_template import pin_v1   # noqa: E402
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "box_settings.ini")
 VLESS = ("vless://11111111-2222-3333-4444-555555555555@example.com:443?security=tls&type=ws&host=example.com"
@@ -32,6 +34,7 @@ def _w(path, text=""):
 
 class Device(unittest.TestCase):
     def setUp(self):
+        pin_v1(self, h)
         self._tmp = tempfile.TemporaryDirectory()
         t = self._tmp.name
         self.box = os.path.join(t, "dev", "adb", "box")

@@ -101,7 +101,7 @@ Tangkapan layar dari perangkat penulis (Termux + Nikki di OpenWrt, jaringan XL A
 ```mermaid
 flowchart LR
     A[Link URI<br/>vless / vmess / trojan] --> B[hikari_converter.py]
-    T[template/config_v1.3.yaml<br/>template netral] --> B
+    T[template/config_v2.0.yaml<br/>template netral] --> B
     R[ruleset/] --> B
     B --> P{Pilih platform}
     P --> X[📱 Box<br/>hasil/full_config_box/]
@@ -112,7 +112,7 @@ flowchart LR
     Z --> V
 ```
 
-Pipeline: `template → parse YAML → patch per platform → validasi → tulis <operator>.yaml` (mis. `xl.yaml`, `byu.yaml`).
+Pipeline: `template → parse YAML → patch per platform → validasi → tulis <operator>.yaml` (mis. `xl.yaml`, `byu.yaml`); template v2.0+ menulis satu `config.yaml` untuk semua operator.
 
 ---
 
@@ -195,13 +195,13 @@ python3 hikari_converter.py
 [Q] Exit
 ```
 
-Alur singkat: **paste link** → **preview** → pilih **platform** (`B` Box · `N` Nikki · `O` OpenClash), provider, dan **operator** (xl, axis, smartfren, telkomsel, byu, indosat, three, atau nama sendiri) → salin hasil dari `hasil/` ke perangkat. Tiap operator punya file sendiri (`xl.yaml`) dan folder provider sendiri (`proxy/xl/`), jadi hasil beberapa operator tidak saling menimpa.
+Alur singkat: **paste link** → **preview** → pilih **platform** (`B` Box · `N` Nikki · `O` OpenClash), provider, dan **operator** (xl, axis, smartfren, telkomsel, byu, indosat, three, atau nama sendiri) → salin hasil dari `hasil/` ke perangkat. Template v1.x: tiap operator punya file sendiri (`xl.yaml`) dan folder provider sendiri (`proxy/xl/`). Template v2.0: satu `config.yaml` untuk semua operator, operator dipilih di dashboard lewat **🪲 OPERATOR**; operator yang kamu pilih saat Convert hanya menentukan folder node (`proxy/xl/`), dan hasil operator lain tidak saling menimpa.
 
 | Platform | Folder hasil | Salin ke |
 |---|---|---|
 | 📱 Box | `hasil/full_config_box/` (semua isi) | `/data/adb/box/clash/` |
-| 🐧 Nikki | `hasil/full_config_nikki/` | `<operator>.yaml` → `/etc/nikki/profiles/`; `proxy/` + `ruleset/` → `/etc/nikki/run/` |
-| 🐧 OpenClash | `hasil/full_config_openclash/` | `<operator>.yaml` → `/etc/openclash/config/`; `proxy_provider/` + `rule_provider/` → `/etc/openclash/` |
+| 🐧 Nikki | `hasil/full_config_nikki/` | `<operator>.yaml` (v2.0: `config.yaml`) → `/etc/nikki/profiles/`; `proxy/` + `ruleset/` → `/etc/nikki/run/` |
+| 🐧 OpenClash | `hasil/full_config_openclash/` | `<operator>.yaml` (v2.0: `config.yaml`) → `/etc/openclash/config/`; `proxy_provider/` + `rule_provider/` → `/etc/openclash/` |
 
 Langkah rinci tiap menu: [docs/usage.md](docs/usage.md). Detail pemasangan & beda output per platform: [docs/platforms.md](docs/platforms.md).
 

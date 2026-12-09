@@ -45,6 +45,7 @@ Tersedia dari menu `[5]`, dan otomatis ditawarkan di akhir **Convert/Regenerate*
    - `free.yaml`, `subs.yaml` hanya bila **belum ada** di perangkat (hasil update subscription tidak ditimpa);
    - `ruleset/` (digabung/ditimpa per file).
    `config.yaml` lama dan operator lain tidak disentuh.
+   Template v2.0: yang dipasang `config.yaml`; `proxy/<operator>/` terpilih disalin, sedangkan folder operator lain hanya disalin untuk file yang belum ada di perangkat (node yang sudah ada tidak ditimpa file kosong).
 3. Tawaran **jadikan aktif**: mengubah `name_clash_config="<operator>.yaml"` di `settings.ini`. Jadi nama file tidak harus `config.yaml`.
 4. Kalau Box sedang berjalan: tawaran **Restart** (dokumentasi BFR menyarankan mengubah config saat Box berhenti). Kalau tidak: tawaran Start.
 

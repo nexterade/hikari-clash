@@ -199,16 +199,25 @@ def config_summary(text):
 
 
 # ---------------------------------------------------------------- rencana pasang / aktifkan
-def plan_install(src_dir, operator, info):
+def plan_install(src_dir, operator, info, cfg_name=None, all_operators=False):
     """Perintah root untuk memasang hasil generate Box (<src_dir>/<operator>.yaml, proxy/<operator>/, ruleset/).
-    free.yaml & subs.yaml hanya disalin bila belum ada di perangkat (tidak menimpa hasil update subs)."""
+    free.yaml & subs.yaml hanya disalin bila belum ada di perangkat (tidak menimpa hasil update subs).
+    all_operators (template multi-operator, config.yaml): folder operator lain hanya disalin bila filenya belum ada
+    di perangkat, supaya file kosong tidak menimpa node yang sudah ada."""
     src = root_path(src_dir)
-    cfg_name = f"{operator}.yaml"
+    cfg_name = cfg_name or f"{operator}.yaml"
     clash, prov = info["clash_dir"], info["provide_path"]
     cmds = [f"mkdir -p {q(clash)} {q(prov + '/' + operator)} {q(clash + '/ruleset')}"]
     cmds.append(f'[ ! -f {q(clash + "/" + cfg_name)} ] || cp -f {q(clash + "/" + cfg_name)} {q(clash + "/" + cfg_name + ".bak")}')
     cmds.append(f"cp -f {q(src + '/' + cfg_name)} {q(clash + '/' + cfg_name)}")
     cmds.append(f"cp -rf {q(src + '/proxy/' + operator)}/. {q(prov + '/' + operator)}/")
+    if all_operators:
+        pdir = os.path.join(src_dir, "proxy")
+        others = sorted(d for d in os.listdir(pdir) if d != operator and os.path.isdir(os.path.join(pdir, d))) if os.path.isdir(pdir) else []
+        for d in others:
+            cmds.append(f"mkdir -p {q(prov + '/' + d)}")
+            for f in sorted(os.listdir(os.path.join(pdir, d))):
+                cmds.append(f'[ -f {q(prov + "/" + d + "/" + f)} ] || cp -f {q(src + "/proxy/" + d + "/" + f)} {q(prov + "/" + d + "/" + f)}')
     for shared in ("free.yaml", "subs.yaml"):
         cmds.append(f'[ ! -f {q(src + "/proxy/" + shared)} ] || [ -f {q(prov + "/" + shared)} ] || '
                     f'cp -f {q(src + "/proxy/" + shared)} {q(prov + "/" + shared)}')

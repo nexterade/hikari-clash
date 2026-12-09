@@ -68,6 +68,7 @@ Catatan: info otomatis mati kalau output bukan terminal (pipe/tes), data di-cach
    - provider node → `proxy/<operator>/active.yaml` (OpenClash: `proxy_provider/<operator>/`), dan path di dalam config otomatis ikut (`/proxy/xl/`, `/proxy/axis/`, `/proxy/smartfren/`, `/proxy/telkomsel/`, `/proxy/byu/`, `/proxy/indosat/`, `/proxy/three/`);
    - Enter = operator yang terakhir dipakai (tersimpan di `settings.json`); belum ada → wajib diisi;
    - `xl` otomatis memasang DNS ISP XL (Nikki/OpenClash); operator lain tanpa DNS ISP.
+   - **Template v2.0** (satu config semua operator): hasilnya `config.yaml` tunggal; operator hanya menentukan folder node (`proxy/<operator>/`), pilihan operator dibatasi ke daftar di template (tanpa nama sendiri), dan profil DNS ISP tidak ikut operator (atur lewat menu DNS).
    Jika `<operator>/<provider>` sudah berisi node, pilih **Ganti** atau **Tambahkan**. `free.yaml` dan `subs.yaml` tetap bersama di `proxy/` (bukan per operator).
 6. **Mode rule-provider**: ikuti template (auto-update GitHub) atau **Offline** (file lokal saja).
 7. **Secret dashboard**: `[1]` ikuti template (default: `hikari`) atau `[2]` acak.
@@ -114,7 +115,7 @@ Menu `1 → 2`: paste YAML, atau pilih file provider hasil generate. Hasil bisa 
   | 🌠 | node asli, tanpa custom | 🏙️ | `wildcard` |
   | 🌌 | node asli CloudFront, tanpa custom | 🌇 | `wildcard-sni` (juga dipakai `wildcard-ip`) |
   | 🎬 | `bug-sni` | 🌁 | `host-bug` |
-  | 💭 | `bug-addr` | 🪲 | `host-bug-sni` |
+  | 💭 | `bug-addr` | 🌃 | `host-bug-sni` |
   | 🐬 | `ip-edge` | 🧸 | `ganti-path` (semua `path-*`) |
   | ☕ | `sni-ip` (juga `host-ip`) | 🏞️ | `bug-addr-sni` |
   | 🏖️ | `ip-bug-sni` | | |

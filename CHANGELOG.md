@@ -3,6 +3,17 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.14.0] - 2026-12-09
+
+### Ditambahkan
+- **Template v2.0: satu config untuk semua operator** (`template/config_v2.0.yaml`, kini master terbaru). Grup **🪲 OPERATOR** memilih BYU, TELKOMSEL, XL AXIATA, AXIS, SMARTFREN, THREE, INDOSAT, atau OTHER; tiap operator punya provider Active/Trial sendiri (`proxy/<operator>/`) dan grup auto-nya. Ringkasan di [docs/template.md](docs/template.md), rincian di [docs/template-changelog.md](docs/template-changelog.md).
+- Operator **Other** di menu operator (folder `proxy/other/`).
+
+### Diubah
+- **Generate dengan template multi-operator** menghasilkan `config.yaml` tunggal (bukan `<operator>.yaml`); operator yang dipilih hanya menentukan folder node. File provider semua operator dibuat otomatis (kosong, tidak menimpa yang ada). Pilihan operator dibatasi ke daftar di template (tanpa nama sendiri); profil DNS ISP tidak lagi ikut operator. Template v1.x tidak berubah perilakunya.
+- **Box Utilities** memasang `config.yaml` multi-operator: `proxy/<operator>/` terpilih disalin, folder operator lain hanya untuk file yang belum ada di perangkat.
+- Emoji default metode `host-bug-sni`: 🪲 → 🌃 (🪲 kini dipakai nama grup operator). `emoji.json` milikmu yang masih 🪲 sebaiknya diganti.
+
 ## [0.13.0] - 2026-11-27
 
 ### Diubah
