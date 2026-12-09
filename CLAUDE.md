@@ -7,7 +7,7 @@ File ini dibaca otomatis oleh Claude Code. Aturan di bawah **wajib** diikuti pad
 Versi aplikasi memakai [Semantic Versioning](https://semver.org/lang/id/) `MAJOR.MINOR.PATCH`.
 Sumber kebenarannya dua file: **`VERSION`** (satu baris, mis. `0.5.0`) dan **`CHANGELOG.md`**.
 
-> Penomoran **template** (`template/config_v0.3.yaml` … `config_v2.0.yaml`, `docs/template-changelog.md`) adalah
+> Penomoran **template** (`template/config_v0.3.yaml` … `config_v2.1.yaml`, `docs/template-changelog.md`) adalah
 > hal terpisah dan **tidak** ikut `VERSION`. Jangan dicampur.
 
 ### Pilih level bump

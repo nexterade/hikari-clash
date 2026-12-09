@@ -3930,6 +3930,130 @@ def feature_info_banner():
             err(f"Tidak bisa menyimpan settings.json: {e}"); time.sleep(1.2)
 
 
+# ---------- Bersih-bersih node (nodeclean.py) ----------
+def _clean_pick_dir():
+    """Pilih platform + operator → folder provider (…/proxy/<operator>/). Return (plat, operator, op_dir) atau None."""
+    print(f"  {C.CYAN}[B]{C.RESET} Box   {C.CYAN}[N]{C.RESET} Nikki   {C.CYAN}[O]{C.RESET} OpenClash")
+    plat = {"b": "box", "n": "nikki", "o": "openclash"}[ask_choice(f"{C.YELLOW}Platform (Enter=B) ❯{C.RESET} ", ("b", "n", "o"), default="b")]
+    operator = _ask_operator(load_settings()["operator"] or None)
+    P = PLATFORMS[plat]
+    op_dir = os.path.join(BASE_DIR, P["out"], P["proxy_dir"], operator)
+    if not any(os.path.isfile(os.path.join(op_dir, f)) for f in ("active.yaml", "trial.yaml", "dead.yaml")):
+        warn(f"Belum ada node di {os.path.relpath(op_dir, SCRIPT_DIR)} (jalankan Convert dulu)."); return None
+    return plat, operator, op_dir
+
+
+def _clean_list(title, items, color, limit=12):
+    if not items:
+        return
+    print(f"\n  {color}{title}{C.RESET}")
+    for e in items[:limit]:
+        extra = f"  {C.DIM}{e.get('status', '')}{C.RESET}" if e.get("status") else ""
+        print(f"    {truncate(str(e['node'].get('name', '?')), 34):<34} {C.DIM}{e['src']}{C.RESET}{extra}")
+    if len(items) > limit:
+        print(f"    {C.DIM}... +{len(items) - limit} lainnya{C.RESET}")
+
+
+def _clean_run(nt, nc):
+    picked = _clean_pick_dir()
+    if not picked:
+        return
+    plat, operator, op_dir = picked
+    label = OPERATORS.get(operator, operator)
+    print(f"\n  {C.YELLOW}Hasil uji hanya berlaku untuk jaringan tempat tes dijalankan.{C.RESET} "
+          f"{C.DIM}Node yang mati di {label} bisa hidup di operator lain. Matikan Box/Nikki/VPN dulu.{C.RESET}")
+    if not ask_yn(f"{C.YELLOW}Sekarang memakai SIM/jaringan {label}? (y/N) ❯{C.RESET} "):
+        warn("Dibatalkan. Pindah ke jaringan operator yang benar, lalu ulangi."); return
+    entries = []
+    for fname in (nc.ACTIVE_FILE, nc.TRIAL_FILE, nc.DEAD_FILE):
+        entries += [{"node": n, "src": fname} for n in load_provider_nodes(os.path.join(op_dir, fname))]
+    if not entries:
+        warn("Tidak ada node untuk diuji."); return
+    counts = {f: sum(1 for e in entries if e["src"] == f) for f in (nc.ACTIVE_FILE, nc.TRIAL_FILE, nc.DEAD_FILE)}
+    print(f"  {C.DIM}{label}: active {counts['active.yaml']} · trial {counts['trial.yaml']} · karantina {counts['dead.yaml']}{C.RESET}")
+    raw = ask(f"{C.YELLOW}Timeout per tahap, detik (Enter=5) ❯{C.RESET} ").strip()
+    timeout = float(raw) if raw.replace(".", "", 1).isdigit() and float(raw) > 0 else 5.0
+    raw = ask(f"{C.YELLOW}Karantina setelah berapa kali gagal (Enter={nc.DEFAULT_THRESHOLD}) ❯{C.RESET} ").strip()
+    threshold = int(raw) if raw.isdigit() and int(raw) > 0 else nc.DEFAULT_THRESHOLD
+    raw = ask(f"{C.YELLOW}Simpan hanya N node tercepat (Enter=0, tidak dibatasi) ❯{C.RESET} ").strip()
+    keep_top = int(raw) if raw.isdigit() else 0
+    spath = nc.state_path(BASE_DIR, operator)
+    state = nc.load_state(spath)
+    unique = len(nc.dedupe(entries)[0])
+    print(f"\n  {C.DIM}Menguji {unique} node unik (DNS → TCP → TLS)...{C.RESET}")
+    plan = nc.run_plan(entries, lambda nodes: nt.run_batch(nodes, timeout=timeout, progress=_progress), state,
+                       threshold=threshold, keep_top=keep_top)
+    print()
+    _clean_list(f"Duplikat dibuang ({len(plan['duplicates'])})", plan["duplicates"], C.YELLOW)
+    _clean_list(f"Masuk karantina ({len(plan['quarantine'])}) — gagal ≥ {threshold}×", plan["quarantine"], C.RED)
+    _clean_list(f"Dipangkas, bukan {keep_top} tercepat ({len(plan['trimmed'])})", plan["trimmed"], C.YELLOW)
+    _clean_list(f"Dikembalikan dari karantina ({len(plan['restore'])})", plan["restore"], C.GREEN)
+    _clean_list(f"Gagal tapi belum {threshold}× ({len(plan['pending'])}) — tetap dipakai", plan["pending"], C.YELLOW)
+    print(f"\n  {C.GREEN}{plan['ok']} lolos{C.RESET} · {len(plan['pending'])} menunggu · {len(plan['unknown'])} dilewati (UDP)")
+    print(f"  {C.DIM}Kegagalan baru dihitung bila ≥ {nc.MIN_GAP // 60} menit sejak kegagalan sebelumnya, jadi uji beruntun tidak mempercepat karantina.{C.RESET}")
+    changed = bool(plan["duplicates"] or plan["quarantine"] or plan["trimmed"] or plan["restore"])
+    if changed:
+        if not ask_yn(f"\n{C.YELLOW}Terapkan (cadangan .bak dibuat; node karantina ada di dead.yaml)? (Y/n) ❯{C.RESET} ", default=True):
+            warn("Tidak diterapkan; tidak ada file yang diubah."); return
+        written = nc.write_files(op_dir, plan["files"], save_proxy_yaml)
+        ok("Diterapkan: " + ", ".join(os.path.basename(w) for w in written))
+        print(f"  {C.DIM}Restart core / update provider agar perubahan terbaca (Box: menu 6 untuk menyalin ke perangkat).{C.RESET}")
+    try:
+        nc.save_state(spath, plan["state"])
+    except OSError as e:
+        warn(f"Catatan kegagalan tidak tersimpan: {e}")
+
+
+def _clean_purge(nc):
+    picked = _clean_pick_dir()
+    if not picked:
+        return
+    _, operator, op_dir = picked
+    path = os.path.join(op_dir, nc.DEAD_FILE)
+    nodes = load_provider_nodes(path)
+    if not nodes:
+        warn("Karantina kosong."); return
+    print(f"  {C.DIM}{len(nodes)} node di karantina:{C.RESET}")
+    for n in nodes[:15]:
+        print(f"    {truncate(str(n.get('name', '?')), 40)}")
+    if len(nodes) > 15:
+        print(f"    {C.DIM}... +{len(nodes) - 15} lainnya{C.RESET}")
+    if not ask_yn(f"\n{C.YELLOW}Hapus permanen {len(nodes)} node ini? (y/N) ❯{C.RESET} "):
+        warn("Dibatalkan."); return
+    nc.write_files(op_dir, {nc.DEAD_FILE: []}, save_proxy_yaml)
+    spath = nc.state_path(BASE_DIR, operator)
+    state = nc.load_state(spath)
+    for n in nodes:
+        state["nodes"].pop(nc.node_key(n), None)
+    try:
+        nc.save_state(spath, state)
+    except OSError:
+        pass
+    ok(f"Karantina dikosongkan (cadangan: {nc.DEAD_FILE}.bak).")
+
+
+def feature_misc_clean():
+    nt, nc = _import_tool("nodetest"), _import_tool("nodeclean")
+    if not (nt and nc):
+        pause(); return
+    while True:
+        clear_screen(); banner("MISC"); section("Bersih-bersih Node")
+        print(f"  {C.DIM}Per operator (proxy/<operator>/): buang duplikat, karantina node yang tak terjangkau.{C.RESET}")
+        print(f"  {C.CYAN}[1]{C.RESET} Bersihkan sekarang   {C.DIM}(uji → pratinjau → terapkan){C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} Hapus permanen isi karantina")
+        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+        if pilih == "0":
+            return
+        if pilih == "1":
+            print(); _clean_run(nt, nc)
+        elif pilih == "2":
+            print(); _clean_purge(nc)
+        else:
+            err("Pilihan tidak valid."); time.sleep(0.8); continue
+        pause()
+
+
 def feature_misc_menu():
     while True:
         clear_screen(); banner("MISC"); section("Miscellaneous")
@@ -3940,6 +4064,7 @@ def feature_misc_menu():
         print(f"  {C.CYAN}[5]{C.RESET} Sniffer Only             {C.DIM}(config pengintai koneksi + inspector){C.RESET}")
         print(f"  {C.CYAN}[6]{C.RESET} Info Lingkungan")
         print(f"  {C.CYAN}[7]{C.RESET} Info Banner              {C.DIM}(IP, lokasi, jaringan, status core, usage){C.RESET}")
+        print(f"  {C.CYAN}[8]{C.RESET} Bersih-bersih Node       {C.DIM}(buang duplikat, karantina node mati){C.RESET}")
         print(f"  {C.CYAN}[0]{C.RESET} Kembali ke Menu Utama\n{sep(50)}")
         pilih = ask(f"{C.YELLOW}Pilih menu ❯{C.RESET} ").strip()
         if pilih == "0":
@@ -3951,6 +4076,7 @@ def feature_misc_menu():
         elif pilih == "5": feature_misc_sniffer()
         elif pilih == "6": feature_misc_info()
         elif pilih == "7": feature_info_banner()
+        elif pilih == "8": feature_misc_clean()
         else:
             err("Pilihan tidak valid."); time.sleep(0.8)
 

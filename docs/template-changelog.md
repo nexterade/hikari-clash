@@ -1,8 +1,11 @@
-# 🧾 Riwayat Template (v0.3 → v2.0)
+# 🧾 Riwayat Template (v0.3 → v2.1)
 
 > [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi)
 
 Perbedaan antar versi `template/config_v*.yaml`, terbaru di atas. Template master lama dibiarkan utuh; salinan kerja `template/template.yaml` tidak ikut berubah — ganti lewat menu `2 → 2`.
+
+## v2.1 vs v2.0
+Fokus: auto mode tidak "bengong" saat node banyak. Grup, provider, rule, dan DNS sama dengan v2.0. (1) 🧩 INJECT: 🪲 OPERATOR jadi pilihan pertama (default), sehingga url-test hanya mengetes node operator aktif. (2) 🗃️ UPDATER: 🪲 OPERATOR → 💫 AUTO MODE → 🎮 DIRECT. (3) 💫 `<OP>` AUTO, 💫 AUTO MODE, 💫 FALLBACK: `interval` 300 → 600, `timeout` 5000 → 3000, `tolerance` 50 → 100 (url-test). (4) `health-check` semua provider: `interval` 300 → 1800 (mengurangi tes ganda). Angka di poin 3–4 tebakan awal, belum diuji di perangkat. Kalau auto mode terasa terlalu lambat memilih node, naikkan kembali `timeout`/turunkan `interval` di `template/template.yaml`.
 
 ## v2.0 vs v1.3
 Konsep baru: **satu config untuk semua operator**. DNS, rule, sniffer, 🗃️ UPDATER, Free, dan Keyring sama dengan v1.3. (1) 16 provider file baru, `🗳️ <OP> Active` → `./proxy/<op>/active.yaml` dan `📅 <OP> Trial` → `./proxy/<op>/trial.yaml`, untuk BYU, TELKOMSEL, XL AXIATA, AXIS, SMARTFREN, THREE, INDOSAT, dan OTHER; provider umum `🗳️ Active` / `📅 Trial` dihapus. (2) Grup baru **🪲 OPERATOR** (select 8 operator, masuk 🧩 INJECT), serta per operator **🪲 <OP>** (select, `hidden`) dan **💫 <OP> AUTO** (url-test, `hidden`). (3) 💫 AUTO MODE, 💫 FALLBACK, dan 🗳️ PROXY LIST memakai semua 16 provider. Butuh `hikari_converter.py` ≥ 0.14.0 (hasil generate: `config.yaml` tunggal; file provider semua operator dibuat otomatis). Config v1.x lama tetap jalan; jalankan *Regenerate* `1 → 3` untuk pindah, dan ganti `template/template.yaml` salinan kerjamu lewat `2 → 2`.

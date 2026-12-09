@@ -16,13 +16,15 @@ hikari-clash/
 ├── bin/                         # (otomatis, tidak di-commit) core mihomo hasil unduh sub2yaml; di /sdcard dipasang di ~/.hikari-clash/bin
 ├── bugtest.py                   # Uji Bug / Custom: tes banyak SNI·Host·Address, Phantom, mode Lazy (TCP/Mihomo/V2Ray)   (menu 1 → [U])
 ├── nodetest.py                  # Tester node proxy                  (menu 5)
+├── nodeclean.py                 # Pembersih node (dedupe, karantina)   (menu 5 → 8)
 ├── routetest.py                 # Tester route domain/IP             (menu 5)
 ├── boxutil.py                   # Logika Box Utilities: service, pasang/ganti config, dashboard lewat su   (menu 6)
 ├── sniffer.py                   # Inspector koneksi (Sniffer Only)   (menu 5)
 ├── httpcatch.py                 # Penangkap path HTTP ("bug catcher"): proxy lokal, catat path/redirect/status   (menu 5 → 5 → 4)
 ├── template/
 │   ├── sniffer_only.yaml        # Config pengintai: tanpa node, semua DIRECT (bukan template konversi; tidak ikut glob config_v*.yaml)
-│   ├── config_v2.0.yaml         # Template master terbaru (satu config untuk semua operator; 🪲 OPERATOR)
+│   ├── config_v2.1.yaml         # Template master terbaru (satu config semua operator; auto mode lebih ringan)
+│   ├── config_v2.0.yaml         # Template master lama (satu config semua operator; dibiarkan utuh)
 │   ├── config_v1.3.yaml         # Template master lama (💫 FALLBACK, 🗃️ UPDATER; dibiarkan utuh)
 │   ├── config_v1.2.yaml         # Template master lama (dibiarkan utuh)
 │   ├── config_v1.1.yaml         # Template master lama (dibiarkan utuh)

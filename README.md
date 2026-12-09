@@ -101,7 +101,7 @@ Tangkapan layar dari perangkat penulis (Termux + Nikki di OpenWrt, jaringan XL A
 ```mermaid
 flowchart LR
     A[Link URI<br/>vless / vmess / trojan] --> B[hikari_converter.py]
-    T[template/config_v2.0.yaml<br/>template netral] --> B
+    T[template/config_v2.1.yaml<br/>template netral] --> B
     R[ruleset/] --> B
     B --> P{Pilih platform}
     P --> X[📱 Box<br/>hasil/full_config_box/]
@@ -164,7 +164,7 @@ hikari-clash/
 ├── bugtest.py                   # Uji Bug: kandidat SNI/Host/Address/Phantom atau mode Lazy ➜ tes TCP / Mihomo / V2Ray ➜ varian lolos
 ├── VERSION  CHANGELOG.md        # Versi aplikasi (SemVer) & riwayat perubahan
 ├── CLAUDE.md                    # Aturan kerja Claude/kontributor (version bump semantik wajib)
-├── mrs_codec.py  nodetest.py  routetest.py  sniffer.py  httpcatch.py  banner.py  sysinfo.py   # tools menu 5 & pendukung
+├── mrs_codec.py  nodetest.py  nodeclean.py  routetest.py  sniffer.py  httpcatch.py  banner.py  sysinfo.py   # tools menu 5 & pendukung
 ├── template/                    # Template master config_v*.yaml (+ sniffer_only.yaml)
 ├── ruleset/                     # Ruleset (WAJIB): *.yaml & *.mrs
 ├── netstat/                     # Hikari NetStat: collector statistik trafik (standalone)

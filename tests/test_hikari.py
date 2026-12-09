@@ -41,7 +41,8 @@ class Paths(unittest.TestCase):
         self.assertIn("config_v1.1.yaml", masters)          # v1.1 tetap utuh
         self.assertIn("config_v1.2.yaml", masters)          # v1.2 tetap utuh
         self.assertIn("config_v1.3.yaml", masters)          # v1.3 tetap utuh
-        self.assertEqual(masters[-1], "config_v2.0.yaml")
+        self.assertIn("config_v2.0.yaml", masters)          # v2.0 tetap utuh
+        self.assertEqual(masters[-1], "config_v2.1.yaml")
         self.assertEqual([f for f in os.listdir(ROOT) if f.startswith("config-template")], [])
 
 

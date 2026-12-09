@@ -21,6 +21,7 @@ Mulai `config_v2.0.yaml`, hasil generate hanya **satu `config.yaml`** untuk semu
 - **💫 AUTO MODE**, **💫 FALLBACK**, **🗳️ PROXY LIST** memakai semua provider operator. Node operator lain tidak hidup di SIM yang sedang dipakai, jadi health-check menyingkirkannya sendiri *(dugaan dari cara kerja health-check, belum diuji di perangkat)*.
 - Provider umum `🗳️ Active` / `📅 Trial` dihapus; node tanpa operator masuk **OTHER**. Rule, DNS, sniffer, 🗃️ UPDATER, ☘️ FREE NODE, dan 🧊 KEYRING sama dengan v1.3.
 - Profil DNS ISP (mis. XL) tidak lagi mengikuti operator karena config-nya satu; atur lewat menu DNS (`settings.json`).
+- **v2.1 (auto mode lebih ringan):** 🪲 OPERATOR jadi pilihan pertama di 🧩 INJECT, jadi yang dites url-test hanya node operator aktif (pilih operator sekali di dashboard setelah ganti SIM). 🗃️ UPDATER mencoba 🪲 OPERATOR, lalu 💫 AUTO MODE, lalu 🎮 DIRECT. Grup AUTO/FALLBACK: `interval` 600, `timeout` 3000, `tolerance` 100; `health-check` provider: `interval` 1800. Angka ini tebakan awal, belum diuji di perangkat; kalau terlalu longgar/ketat, ubah di `template/template.yaml` (menu 2).
 - Nama operator di template tetap: nama sendiri tidak dikenali (tidak ada folder/provider untuknya). Tambah operator = tambah provider + grup di template.
 
 ## 🧩 Isi Template & Group (v1.3; v2.0 menambah grup operator di atas)

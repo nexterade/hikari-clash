@@ -2,10 +2,10 @@
 
 > [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi)
 
-**Apa bedanya `template/template.yaml` dan `template/config_v2.0.yaml`?**
+**Apa bedanya `template/template.yaml` dan `template/config_v2.1.yaml`?**
 Yang kedua master. `template.yaml` salinan kerja yang dibuat otomatis saat kamu edit lewat menu. Kalau `template.yaml` ada, dialah yang dipakai — jadi setelah ada master baru, ganti lewat `2 → 2` (Check Status akan memberi tahu kalau salinan kerjamu tertinggal).
 
-**Apa bedanya antar versi template (v0.3 sampai v2.0)?**
+**Apa bedanya antar versi template (v0.3 sampai v2.1)?**
 Rinciannya ada di [template-changelog.md](template-changelog.md).
 
 **Kenapa nama proyeknya berubah?**

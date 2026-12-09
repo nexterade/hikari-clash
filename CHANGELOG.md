@@ -3,6 +3,15 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.15.0] - 2026-12-09
+
+### Ditambahkan
+- **Template v2.1** (`template/config_v2.1.yaml`, kini master terbaru): auto mode lebih ringan agar tidak "bengong" saat node banyak. 🪲 OPERATOR jadi pilihan pertama di 🧩 INJECT (url-test hanya mengetes node operator aktif), 🗃️ UPDATER mencoba 🪲 OPERATOR → 💫 AUTO MODE → 🎮 DIRECT, grup AUTO/FALLBACK memakai interval 600, timeout 3000, tolerance 100, dan health-check provider interval 1800. Angka ini tebakan awal, belum diuji di perangkat. Rincian di [docs/template-changelog.md](docs/template-changelog.md).
+- **Bersih-bersih Node** (menu 5 → 8, `nodeclean.py`): per operator, buang node duplikat, karantina node yang tak terjangkau ke `proxy/<operator>/dead.yaml` (setelah gagal N kali, default 3, kegagalan berjarak ≥ 30 menit), kembalikan node karantina yang lolos lagi, dan opsi simpan hanya N node tercepat. Pratinjau dulu, cadangan `.bak`, konfirmasi SIM/jaringan operator, dan opsi hapus permanen karantina. Lihat [docs/misc-tools.md](docs/misc-tools.md).
+
+### Diubah
+- Pada template multi-operator, 🧩 INJECT sekarang default ke 🪲 OPERATOR (v2.0: 💫 AUTO MODE). Pilih operator sekali di dashboard setelah ganti SIM. Template v2.0 tetap utuh.
+
 ## [0.14.0] - 2026-12-09
 
 ### Ditambahkan

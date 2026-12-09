@@ -61,10 +61,11 @@ class Base(unittest.TestCase):
 class Template(Base):
     def test_v20_is_latest_master_and_multi(self):
         masters = [os.path.basename(p) for p in h.list_master_templates()]
-        self.assertEqual(masters[-1], "config_v2.0.yaml")
+        self.assertIn("config_v2.0.yaml", masters)
+        self.assertEqual(masters[-1], "config_v2.1.yaml")
         self.assertTrue(h.template_is_multi())
         self.assertFalse(h.template_is_multi(os.path.join(h.TEMPLATE_DIR, "config_v1.3.yaml")))
-        self.assertEqual(h.template_version(h.find_template()), "2.0")
+        self.assertEqual(h.template_version(h.find_template()), "2.1")
 
     def test_operator_groups_and_providers(self):
         cfg = h.load_template_cfg(os.path.join(h.TEMPLATE_DIR, "config_v2.0.yaml"))
