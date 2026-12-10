@@ -151,6 +151,8 @@ python3 hikari_converter.py
 
 > Di Termux jangan clone ke `~` (kena `PermissionError`).
 
+**OpenWrt (paket `.ipk`):** satu file untuk semua router ber-opkg. Bangun lalu pasang: `python3 packaging/openwrt/build_ipk.py`, salin ke router (`scp -O`), `opkg install`, jalankan `hikari-clash`. Langkah lengkap + cara A/B: [docs/openwrt.md](docs/openwrt.md).
+
 Opsional, konversi `.mrs` (menu 5 → 1) butuh zstd. Python 3.14+ sudah bawaan; selain itu: `pkg install zstd` (Termux), `pip install zstandard`, atau `opkg install libzstd zstd` (OpenWrt). Cek di menu `5 → 5`.
 
 ---

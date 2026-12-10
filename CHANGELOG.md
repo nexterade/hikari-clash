@@ -3,6 +3,11 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.16.0] - 2026-12-11
+
+### Ditambahkan
+- **Paket OpenWrt `.ipk`** (opsi C): `python3 packaging/openwrt/build_ipk.py` membangun `hasil/ipk/hikari-clash_<versi>-1_all.ipk` tanpa OpenWrt SDK (cukup Python 3). Satu file berarsitektur `all` untuk semua router ber-opkg; memasang kode ke `/usr/lib/hikari-clash/` dan perintah `hikari-clash` ke `/usr/bin/`, menarik `python3` + `python3-yaml` otomatis, `emoji.json` jadi conffile (tidak ditimpa saat upgrade). Tests, docs, icon, netstat, dan `hc_test.py` tidak ikut paket. Panduan cara A/B/C: [docs/openwrt.md](docs/openwrt.md).
+
 ## [0.15.1] - 2026-12-09
 
 ### Diperbaiki
