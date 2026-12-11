@@ -44,6 +44,7 @@ hikari-clash/
 ├── archive/                     # Template lama v0.1/v0.2 + port-games versi penuh
 ├── tests/                       # Tes otomatis: python3 -m unittest discover -s tests
 ├── packaging/openwrt/build_ipk.py  # Pembuat paket OpenWrt .ipk (arsitektur all; docs/openwrt.md)
+├── packaging/openwrt/build_netstat_ipk.py  # Paket .ipk NetStat per arsitektur (default aarch64_generic; openwrt.md D)
 ├── netstat/                     # Hikari NetStat: collector statistik trafik, standalone (docs/netstat.md)
 │   ├── bin/hikari-stats         #   binary arm64
 │   ├── src/                     #   kode Go + ui/index.html + tes

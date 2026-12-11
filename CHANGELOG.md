@@ -3,6 +3,16 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.18.0] - 2026-12-12
+
+### Ditambahkan
+- Paket OpenWrt untuk NetStat: `python3 packaging/openwrt/build_netstat_ipk.py` menghasilkan `hikari-netstat_<versi>-1_aarch64_generic.ipk` (opsi `--arch` dan `--binary` untuk arsitektur lain). Isinya binary, service procd `/etc/init.d/hikari-stats` (jalan otomatis, restart bila mati), dan config `/etc/hikari-stats/stats.conf` (izin 600, tidak ditimpa saat upgrade). Panduan di `docs/openwrt.md` bagian D.
+- NetStat: flag `-flush` untuk mengatur jeda simpan ke file (default tetap 30 detik; paket OpenWrt memakai 10 menit supaya flash router tidak cepat aus).
+
+### Diubah
+- Di OpenWrt (terdeteksi dari `/etc/openwrt_release`) pilihan Box disembunyikan: menu 6 Box Utilities tidak tampil, dan semua pilihan platform (output config, Route Tester, Bersih-bersih Node, sniffer, impor free.yaml, Check Status, Validasi) hanya menawarkan Nikki dan OpenClash. Enter memilih Nikki (atau OpenClash bila hanya itu yang terpasang). Di Termux/Android tidak ada perubahan.
+- `bin/hikari-stats` dibangun ulang dari sumber terbaru (linux/arm64 static).
+
 ## [0.17.0] - 2026-12-11
 
 ### Ditambahkan

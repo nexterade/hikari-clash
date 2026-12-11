@@ -30,6 +30,7 @@ Kalau sebelumnya memakai versi lama di `/data/adb/box/stats`, installer menghent
 | `WIFI` | `192.168.0.0/16` | CIDR sumber yang dihitung WiFi, pisah koma |
 | `TZ_NAME` | `Asia/Jakarta` | zona waktu periode harian/mingguan/bulanan |
 | `INTERVAL` | `3s` | jeda polling |
+| *(flag `-flush`)* | `30s` | jeda simpan ke file; di OpenWrt dipakai `10m` (lihat docs/openwrt.md bagian D) |
 
 Env `STATS_API`, `STATS_SECRET`, `STATS_LISTEN`, `STATS_WIFI`, `STATS_TZ`, `STATS_INTERVAL`
 menimpa isi file (berguna buat tes).

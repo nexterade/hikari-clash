@@ -142,6 +142,52 @@ ISP_PROFILES = {
              "fields": ["default-nameserver", "proxy-server-nameserver"]},
 }
 ISP_FIELD_CHOICES = ["default-nameserver", "proxy-server-nameserver", "direct-nameserver", "fallback"]
+PLATFORM_KEYS = (("b", "box", "Box"), ("n", "nikki", "Nikki"), ("o", "openclash", "OpenClash"))
+
+
+def is_openwrt(root="/"):
+    """True kalau script jalan di router OpenWrt (bukan Termux/Android)."""
+    return os.path.exists(os.path.join(root, "etc", "openwrt_release"))
+
+
+def active_platforms():
+    """Platform yang ditawarkan di menu. Di OpenWrt, Box (Android root) disembunyikan."""
+    hide = {"box"} if is_openwrt() else set()
+    return [pid for pid in PLATFORMS if pid not in hide]
+
+
+def platform_menu():
+    """[(huruf, pid, nama)] untuk platform yang aktif, urut B/N/O."""
+    act = active_platforms()
+    return [(k, pid, name) for k, pid, name in PLATFORM_KEYS if pid in act]
+
+
+def default_platform_key():
+    """Huruf default saat Enter: B di Android; di OpenWrt N atau O sesuai yang terpasang (Nikki kalau tidak jelas)."""
+    keys = [k for k, _, _ in platform_menu()]
+    if "b" in keys:
+        return "b"
+    if os.path.exists("/etc/openclash") and not os.path.exists("/etc/nikki"):
+        return "o"
+    return "n" if "n" in keys else keys[0]
+
+
+def ask_platform(with_all=False, note=""):
+    """Tanya platform. Return pid, atau list pid kalau with_all dan jawabannya A (Semua)."""
+    menu = platform_menu()
+    legend = "  ".join(f"{C.CYAN}[{k.upper()}]{C.RESET} {name}" for k, _, name in menu)
+    if with_all:
+        legend += f"  {C.CYAN}[A]{C.RESET} Semua"
+    print(f"\n  {legend}{note}" if with_all else f"  {legend}{note}")
+    valid = [k for k, _, _ in menu] + (["a"] if with_all else [])
+    default = "a" if with_all else default_platform_key()
+    letters = "/".join(k.upper() for k in valid)
+    key = ask_choice(f"{C.YELLOW}Platform ({letters}, Enter={default.upper()}) ❯{C.RESET} ", valid, default=default)
+    if key == "a":
+        return list(active_platforms())
+    return {k: pid for k, pid, _ in menu}[key]
+
+
 ISP_PLATFORMS = ("nikki", "openclash")      # profil ISP hanya disuntik ke platform ini
 
 # Operator/ISP: menentukan nama file config (<operator>.yaml) dan folder provider (proxy/<operator>/).
@@ -2194,14 +2240,15 @@ def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=N
     """Pilih output/target/operator/mode → setup_full_config → laporan. Dipakai Convert (node baru) dan Regenerate (node tersimpan).
     default_*: nilai saat Enter. source_path: file provider asal node; kalau sama dengan target, tidak ditanya timpa/tambah."""
     print(); section("Pilih Output Config")
-    print(f"  {C.CYAN}[B]{C.RESET} Config for Box (Android)")
-    print(f"  {C.CYAN}[N]{C.RESET} Config for Nikki (OpenWrt)")
-    print(f"  {C.CYAN}[O]{C.RESET} Config for OpenClash (OpenWrt)")
+    out_label = {"box": "Config for Box (Android)", "nikki": "Config for Nikki (OpenWrt)", "openclash": "Config for OpenClash (OpenWrt)"}
+    platform = {}
+    for k, pid, _ in platform_menu():
+        print(f"  {C.CYAN}[{k.upper()}]{C.RESET} {out_label[pid]}")
+        platform[k] = pid
     print(sep(50))
-    platform = {"b": "box", "n": "nikki", "o": "openclash"}
-    plat_hint = f", Enter={default_plat[0].upper()}" if default_plat else ""
-    raw = ask_choice(f"{C.YELLOW}Pilih (B/N/O{plat_hint}) ❯{C.RESET} ", platform,
-                     default=default_plat[0] if default_plat else None)
+    dflt = default_plat[0] if default_plat and default_plat[0] in platform else None
+    plat_hint = f", Enter={dflt.upper()}" if dflt else ""
+    raw = ask_choice(f"{C.YELLOW}Pilih ({'/'.join(k.upper() for k in platform)}{plat_hint}) ❯{C.RESET} ", platform, default=dflt)
     plat = platform[raw]
 
     print(); section("Pilih Target Provider")
@@ -2379,7 +2426,8 @@ def feature_regenerate():
 def provider_files():
     """Semua file provider hasil generate (hasil/full_config_*/proxy*/*.yaml)."""
     found = []
-    for pid, P in PLATFORMS.items():
+    for pid in active_platforms():
+        P = PLATFORMS[pid]
         d = os.path.join(BASE_DIR, P["out"], P["proxy_dir"])
         for fn in sorted(glob.glob(os.path.join(d, "*.y*ml"))):
             found.append((f"{pid}/{os.path.basename(fn)}", fn))
@@ -2512,7 +2560,8 @@ def feature_check_status():
             print(f"  {C.RED}✗{C.RESET} {label:<24}: {C.RED}Format Error{C.RESET}")
 
     print(f"\n  {C.DIM}Status Full Config:{C.RESET}")
-    for pid, P in PLATFORMS.items():
+    for pid in active_platforms():
+        P = PLATFORMS[pid]
         files = [os.path.basename(f) for f in generated_config_files(pid)]
         (print(f"  {C.GREEN}✓{C.RESET} {P['label']:<24}: {C.GREEN}Siap{C.RESET} {C.DIM}({', '.join(files)}){C.RESET}") if files
          else print(f"  {C.GRAY}-{C.RESET} {P['label']:<24}: {C.DIM}Belum ada{C.RESET}"))
@@ -2530,7 +2579,8 @@ def feature_validate():
         err("Template tidak ditemukan."); pause(); return
     print(f"  {C.DIM}Template: {os.path.basename(tpl)}{C.RESET}\n")
     text = read_text(tpl)
-    for pid, P in PLATFORMS.items():
+    for pid in active_platforms():
+        P = PLATFORMS[pid]
         print(f"{C.BOLD}{P['label']}{C.RESET}")
         try:
             cfg, _ = build_config(text, pid)
@@ -3321,7 +3371,7 @@ def generated_config_files(pid):
 
 
 def _generated_configs():
-    return [(pid, cp) for pid in PLATFORMS for cp in generated_config_files(pid)]
+    return [(pid, cp) for pid in active_platforms() for cp in generated_config_files(pid)]
 
 
 def _run_core_test(core, out_dir, cfg_path):
@@ -3503,8 +3553,7 @@ def feature_misc_route():
     tpl = find_template()
     if not tpl:
         err("Template tidak ditemukan."); pause(); return
-    print(f"  {C.CYAN}[B]{C.RESET} Box   {C.CYAN}[N]{C.RESET} Nikki   {C.CYAN}[O]{C.RESET} OpenClash   {C.DIM}(rule beda: WIFI hanya ada di Box){C.RESET}")
-    plat = {"b": "box", "n": "nikki", "o": "openclash"}[ask_choice(f"{C.YELLOW}Platform (Enter=B) ❯{C.RESET} ", ("b", "n", "o"), default="b")]
+    plat = ask_platform(note=f"   {C.DIM}(rule beda: WIFI hanya ada di Box){C.RESET}" if "box" in active_platforms() else "")
     try:
         cfg, _ = build_config(read_text(tpl), plat)
     except Exception as e:
@@ -3724,9 +3773,7 @@ def _ask_name(prompt, default_hint):
 
 
 def _pick_platform(default="b"):
-    print(f"  {C.CYAN}[B]{C.RESET} Box   {C.CYAN}[N]{C.RESET} Nikki   {C.CYAN}[O]{C.RESET} OpenClash")
-    key = ask_choice(f"{C.YELLOW}Platform (Enter={default.upper()}) ❯{C.RESET} ", ("b", "n", "o"), default=default)
-    return {"b": "box", "n": "nikki", "o": "openclash"}[key]
+    return ask_platform()
 
 
 def _pick_operator_dns(context="sniffer"):
@@ -4075,9 +4122,10 @@ def feature_info_banner():
         elif pilih == "3":
             saved["lookup"] = not saved["lookup"]
         elif pilih == "4":
-            v = ask("  Platform (auto/box/nikki/openclash) ❯ ").strip().lower()
-            if v not in ("auto",) + tuple(sysinfo.PLATFORM_NAMES):
-                err("Pilih auto, box, nikki, atau openclash."); time.sleep(0.8); continue
+            names = ["auto"] + [pid for pid in sysinfo.PLATFORM_NAMES if pid in active_platforms()]
+            v = ask(f"  Platform ({'/'.join(names)}) ❯ ").strip().lower()
+            if v not in names:
+                err("Pilih " + ", ".join(names[:-1]) + ", atau " + names[-1] + "."); time.sleep(0.8); continue
             saved["platform"] = v
         elif pilih == "5":
             v = ask("  host:port (kosong = otomatis) ❯ ").strip()
@@ -4105,8 +4153,7 @@ def feature_info_banner():
 # ---------- Bersih-bersih node (nodeclean.py) ----------
 def _clean_pick_dir():
     """Pilih platform + operator → folder provider (…/proxy/<operator>/). Return (plat, operator, op_dir) atau None."""
-    print(f"  {C.CYAN}[B]{C.RESET} Box   {C.CYAN}[N]{C.RESET} Nikki   {C.CYAN}[O]{C.RESET} OpenClash")
-    plat = {"b": "box", "n": "nikki", "o": "openclash"}[ask_choice(f"{C.YELLOW}Platform (Enter=B) ❯{C.RESET} ", ("b", "n", "o"), default="b")]
+    plat = ask_platform()
     operator = _ask_operator(load_settings()["operator"] or None)
     P = PLATFORMS[plat]
     op_dir = os.path.join(BASE_DIR, P["out"], P["proxy_dir"], operator)
@@ -4169,7 +4216,7 @@ def _clean_run(nt, nc):
             warn("Tidak diterapkan; tidak ada file yang diubah."); return
         written = nc.write_files(op_dir, plan["files"], save_proxy_yaml)
         ok("Diterapkan: " + ", ".join(os.path.basename(w) for w in written))
-        print(f"  {C.DIM}Restart core / update provider agar perubahan terbaca (Box: menu 6 untuk menyalin ke perangkat).{C.RESET}")
+        print(f"  {C.DIM}Restart core / update provider agar perubahan terbaca ({'Box: menu 6 untuk menyalin ke perangkat' if not is_openwrt() else 'Nikki/OpenClash: restart service'}).{C.RESET}")
     try:
         nc.save_state(spath, plan["state"])
     except OSError as e:
@@ -4308,7 +4355,7 @@ def import_free_nodes(source_path, platforms=None, write_mode="replace", base_di
     if not nodes:
         return [(None, 0, [], "tidak ada node di file sumber")]
     results = []
-    for plat in platforms or list(PLATFORMS):
+    for plat in platforms or active_platforms():
         dest = free_node_path(plat, base_dir)
         try:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -4382,9 +4429,8 @@ def feature_import_free_nodes():
         src = _pick_file(cands, "Pilih nomor, atau ketik path file")
         if not src:
             return
-    print(f"\n  {C.CYAN}[B]{C.RESET} Box  {C.CYAN}[N]{C.RESET} Nikki  {C.CYAN}[O]{C.RESET} OpenClash  {C.CYAN}[A]{C.RESET} Semua")
-    pl = ask_choice(f"{C.YELLOW}Platform (B/N/O/A, Enter=A) ❯{C.RESET} ", ("b", "n", "o", "a"), default="a")
-    plats = {"b": ["box"], "n": ["nikki"], "o": ["openclash"], "a": list(PLATFORMS)}[pl]
+    plats = ask_platform(with_all=True)
+    plats = plats if isinstance(plats, list) else [plats]
     mode = ask_choice(f"{C.YELLOW}Mode: [1] Ganti isi free.yaml  [2] Tambahkan (Enter=1) ❯{C.RESET} ", ("1", "2"), default="1")
     for plat, n, notes, error in import_free_nodes(src, plats, "append" if mode == "2" else "replace"):
         if error:
@@ -4735,7 +4781,8 @@ def main():
         print(f"  {C.CYAN}[3]{C.RESET} Check Status")
         print(f"  {C.CYAN}[4]{C.RESET} Validasi / Audit Config")
         print(f"  {C.CYAN}[5]{C.RESET} Miscellaneous")
-        print(f"  {C.CYAN}[6]{C.RESET} Box Utilities {C.DIM}(root: start/stop, pasang config, dashboard){C.RESET}")
+        if not is_openwrt():
+            print(f"  {C.CYAN}[6]{C.RESET} Box Utilities {C.DIM}(root: start/stop, pasang config, dashboard){C.RESET}")
         print(sep(50))
         print(f"  {C.RED}[Q]{C.RESET} Exit")
         print(sep(50))
@@ -4745,7 +4792,7 @@ def main():
         elif pilihan == "3": feature_check_status()
         elif pilihan == "4": feature_validate()
         elif pilihan == "5": feature_misc_menu()
-        elif pilihan == "6": feature_box_menu()
+        elif pilihan == "6" and not is_openwrt(): feature_box_menu()
         elif pilihan == "q":
             clear_screen(); print(f"\n  {C.GREEN}Terima kasih sudah pakai Hikari /.CLASH!{C.RESET}\n"); sys.exit(0)
         else:

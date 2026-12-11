@@ -64,5 +64,25 @@ hikari-clash                                    # jalankan dari mana saja
 
 ## Catatan
 
-- Menu 6 (Box Utilities) khusus Android root; jangan dipakai di router.
-- NetStat tidak ikut di paket ini (binary per arsitektur dan installernya khusus Android); lihat [netstat.md](netstat.md).
+- Di OpenWrt (terdeteksi dari `/etc/openwrt_release`) pilihan **Box** tidak muncul: menu 6 Box Utilities disembunyikan, dan pilihan platform hanya Nikki dan OpenClash (Enter = Nikki, atau OpenClash bila hanya itu yang terpasang). Di Termux/Android tampilan tidak berubah.
+- Paket NetStat terpisah: lihat bagian D.
+
+## D. NetStat (`hikari-netstat`, `.ipk`)
+
+Collector statistik trafik Mihomo sebagai service procd. Binary Go static, jadi **per arsitektur**. Cek punyamu dengan `opkg print-architecture` (contoh NEXTER: `aarch64_generic`). Binary bawaan repo adalah arm64, jadi paket bawaan cocok untuk router `aarch64_*`.
+
+```sh
+python3 packaging/openwrt/build_netstat_ipk.py                       # -> hasil/ipk/hikari-netstat_<versi>-1_aarch64_generic.ipk
+scp -O hasil/ipk/hikari-netstat_*_aarch64_generic.ipk root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 'opkg install /tmp/hikari-netstat_*_aarch64_generic.ipk'
+```
+
+- **Arsitektur lain:** build binary-nya dulu (`GOARCH=...` di `netstat/build.sh`), lalu `build_netstat_ipk.py --arch <arsitektur opkg> --binary <file>`. Kalau arsitekturmu `aarch64_cortex-a53` dan opkg menolak, bangun dengan `--arch aarch64_cortex-a53`.
+- **Jalan otomatis:** `/etc/init.d/hikari-stats` (procd, restart otomatis bila mati). Perintah: `/etc/init.d/hikari-stats start|stop|restart|status`, log lewat `logread -e hikari-stats`.
+- **Config:** `/etc/hikari-stats/stats.conf` (izin 600, tidak ditimpa saat upgrade). Isi `SECRET` bila controller Nikki/OpenClash pakai secret, lalu `restart`.
+- **Laporan:** default `127.0.0.1:9099`. Dari PC: `ssh -L 9099:127.0.0.1:9099 root@192.168.1.1`, lalu buka `http://127.0.0.1:9099/`. Halaman tidak punya login; jangan `LISTEN=0.0.0.0` di jaringan yang dipakai orang lain.
+- **Data & flash:** disimpan di `/etc/hikari-stats/stats.json` dan ditulis tiap `FLUSH` (default 10 menit, bukan 30 detik seperti di Android). Reboot mendadak bisa kehilangan sampai selama itu. Flash kecil atau ingin lebih aman: `DATA="/mnt/sda1/hikari-stats/stats.json"`.
+- **WiFi vs Data** tidak bermakna di router (semua client LAN berIP 192.168.x.x); manfaatnya total harian/mingguan/bulanan, group, dan jalur keluar.
+- **Copot:** `opkg remove hikari-netstat` (config dan data tetap ada).
+
+> Belum diuji di router sungguhan: struktur paket, init script (hanya cek sintaks), dan config lolos tes, tapi `opkg install` dan start procd pertama ada di perangkatmu. Kalau service tidak naik, kirim hasil `logread -e hikari-stats`.

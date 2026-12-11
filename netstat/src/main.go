@@ -526,6 +526,7 @@ func main() {
 	data := flag.String("data", "stats.json", "file statistik")
 	wifi := flag.String("wifi", "", "CIDR sumber yang dianggap WiFi, pisah koma (default 192.168.0.0/16)")
 	tz := flag.String("tz", "Asia/Jakarta", "zona waktu laporan")
+	flushEvery := flag.Duration("flush", 30*time.Second, "jeda simpan ke file (naikkan di router supaya flash tidak cepat aus, mis. 10m)")
 	exportTo := flag.String("export", "", "ekspor database ke file JSON lalu keluar")
 	importFrom := flag.String("import", "", "impor database dari file JSON lalu keluar (hentikan collector dulu!)")
 	importMode := flag.String("mode", "fill", "mode impor: fill (isi hari kosong) | add (jumlahkan) | replace (ganti semua)")
@@ -572,7 +573,10 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	tick := time.NewTicker(*interval)
-	fl := time.NewTicker(30 * time.Second)
+	if *flushEvery < 5*time.Second {
+		*flushEvery = 5 * time.Second
+	}
+	fl := time.NewTicker(*flushEvery)
 	defer tick.Stop()
 	defer fl.Stop()
 	for {

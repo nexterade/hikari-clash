@@ -49,6 +49,7 @@ Format shell `KEY="nilai"`. Contoh lengkap: [`netstat/stats.conf.example`](../ne
 | `WIFI` | `192.168.0.0/16` | CIDR sumber yang dihitung WiFi, pisah koma |
 | `TZ_NAME` | `Asia/Jakarta` | Zona waktu untuk batas hari/minggu/bulan |
 | `INTERVAL` | `3s` | Jeda polling |
+| `FLUSH` | `30s` (OpenWrt: `10m`) | Jeda simpan ke file; flag `-flush` (minimal 5 detik). Paket OpenWrt memakai nilai lebih jarang agar flash tidak cepat aus |
 
 Env `STATS_API`, `STATS_SECRET`, `STATS_LISTEN`, `STATS_WIFI`, `STATS_TZ`, `STATS_INTERVAL` menimpa isi file.
 
@@ -123,6 +124,8 @@ Butuh Go ≥ 1.22, tanpa dependensi eksternal.
 cd netstat
 sh build.sh test      # unit test, lalu build bin/hikari-stats (linux/arm64, static)
 ```
+
+Pasang di OpenWrt (paket `.ipk` + service procd): [openwrt.md](openwrt.md) bagian D.
 
 Untuk arsitektur lain, build manual dari `netstat/src`: `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o hikari-stats .`
 
