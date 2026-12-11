@@ -59,6 +59,11 @@ Catatan: info otomatis mati kalau output bukan terminal (pipe/tes), data di-cach
 ## Alur Convert (URI ➜ Clash)
 
 1. **Paste** link (`vless://` / `vmess://` / `trojan://`), satu per baris. Enter 2× untuk selesai.
+   Tidak perlu paste ulang: di prompt yang sama bisa mengetik
+   - `terakhir` — pakai paste terakhir;
+   - `riwayat` — pilih dari 20 paste terakhir (tersimpan otomatis di `hasil/uri-history/*.txt`);
+   - path file `.txt` — satu link per baris, baris kosong dan `#komentar` diabaikan, boleh juga isi base64 hasil subscription (maks 5 MB).
+   Semuanya bisa digabung dengan link yang di-paste, dan juga berlaku di aksi `[T]` tambah node. `batal` membatalkan input.
 2. **Preview**: lihat daftar node. Aksi: `[T]` tambah · `[H]` hapus (mis. `1,3`) · `[U]` **uji bug/custom SNI·Host·Address** (banyak sekaligus, mode TCP/Mihomo/V2Ray — lihat [bugtest.md](bugtest.md)) · `[L]` lanjut · `[B]` batal.
    Baris yang gagal ditampilkan beserta alasannya (UUID kosong, transport belum didukung, dll). Varian yang lolos uji muncul sebagai baris `VARIAN` dan ikut diproses saat `[L]`.
 3. **Pilih platform**: `B` Box · `N` Nikki · `O` OpenClash.

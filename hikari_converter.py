@@ -1888,15 +1888,186 @@ def _collect_lines(prompt_lines):
     return lines
 
 
+# ---------- Input URI: riwayat paste & file .txt ----------
+URI_HISTORY_DIR = "uri-history"        # di hasil/: satu file .txt per paste (satu link per baris), maks MAX_URI_HISTORY
+MAX_URI_HISTORY = 20
+MAX_URI_FILE = 5 * 1024 * 1024
+URI_HINT = "Atau ketik: terakhir (paste terakhir) · riwayat (pilih dari daftar) · path file .txt"
+
+
+def _uri_history_dir():
+    return os.path.join(BASE_DIR, URI_HISTORY_DIR)
+
+
+def uri_history_list():
+    """[(path, mtime)] riwayat paste, terbaru dulu."""
+    d = _uri_history_dir()
+    try:
+        names = [n for n in os.listdir(d) if n.endswith(".txt")]
+    except OSError:
+        return []
+    rows = []
+    for n in names:
+        try:
+            rows.append((os.stat(os.path.join(d, n)).st_mtime_ns, n))
+        except OSError:
+            pass
+    return [(os.path.join(d, n), mt / 1e9) for mt, n in sorted(rows, reverse=True)]
+
+
+def uri_history_save(lines):
+    """Simpan baris berisi link (`://`) sebagai satu entri riwayat. Isi sama dengan entri lama = entri itu dinaikkan jadi
+    terbaru. Return path atau None (tidak ada link / gagal tulis; gagal tulis tidak pernah menghentikan alur)."""
+    uris = [ln.strip() for ln in lines if "://" in ln]
+    if not uris:
+        return None
+    body = "\n".join(uris) + "\n"
+    d = _uri_history_dir()
+    try:
+        os.makedirs(d, exist_ok=True)
+        for path, _ in uri_history_list():
+            try:
+                if read_text(path) == body:
+                    os.utime(path)
+                    return path
+            except OSError:
+                pass
+        base = time.strftime("%Y%m%d-%H%M%S")
+        path, k = os.path.join(d, base + ".txt"), 1
+        while os.path.exists(path):
+            k += 1
+            path = os.path.join(d, f"{base}-{k}.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(body)
+        try:
+            os.chmod(path, 0o600)                       # berisi UUID/password node
+        except OSError:
+            pass
+        for old, _ in uri_history_list()[MAX_URI_HISTORY:]:
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+        return path
+    except OSError:
+        return None
+
+
+def read_uri_file(path):
+    """File .txt berisi link (satu per baris; baris kosong dan awalan # diabaikan; isi base64 seperti subscription ikut
+    didekode). Return (daftar link, jumlah baris dilewati). Error: FileNotFoundError / ValueError / OSError."""
+    path = os.path.expanduser(str(path).strip().strip("'\""))
+    if not os.path.isfile(path):
+        raise FileNotFoundError(path)
+    if os.path.getsize(path) > MAX_URI_FILE:
+        raise ValueError(f"file terlalu besar (maks {MAX_URI_FILE // 1024 // 1024} MB)")
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        raw = [ln.strip() for ln in f.read().splitlines()]
+    raw = [ln for ln in raw if ln and not ln.startswith("#")]
+    if raw and not any("://" in ln for ln in raw):
+        blob = "".join(raw)
+        try:
+            text = base64.b64decode(blob + "=" * (-len(blob) % 4), altchars=b"-_").decode("utf-8", "replace")
+            raw = [ln.strip() for ln in text.splitlines() if ln.strip()]
+        except ValueError:
+            pass
+    uris = [ln for ln in raw if "://" in ln]
+    return uris, len(raw) - len(uris)
+
+
+def _uri_history_pick():
+    """Daftar riwayat -> pilih nomor (atau ketik path). Return daftar link atau None."""
+    items = uri_history_list()
+    if not items:
+        warn("Belum ada riwayat paste."); return None
+    rows = []
+    for path, mt in items:
+        try:
+            uris, _ = read_uri_file(path)
+        except (OSError, ValueError):
+            continue
+        first = ""
+        for ln in uris:
+            try:
+                n = convert_line(ln)
+                if n:
+                    first = str(n["name"]); break
+            except Exception:
+                continue
+        rows.append((f"{time.strftime('%d-%m %H:%M', time.localtime(mt))} · {len(uris)} link"
+                     + (f" · {truncate(first, 26)}" if first else ""), path))
+    if not rows:
+        warn("Riwayat kosong."); return None
+    chosen = _pick_file(rows, "Pilih nomor riwayat, atau ketik path .txt")
+    if not chosen:
+        return None
+    try:
+        uris, _ = read_uri_file(chosen)
+    except (OSError, ValueError) as e:
+        err(f"Gagal baca: {e}"); return None
+    return uris or None
+
+
+def _collect_uri_lines(prompt_lines):
+    """Seperti _collect_lines, tapi satu baris boleh berupa perintah: `terakhir`, `riwayat`, atau path file .txt;
+    hasilnya digabung dengan baris yang dipaste. Return daftar baris, atau None bila `batal`."""
+    for ln in list(prompt_lines) + [URI_HINT]:
+        print(f"  {C.DIM}{ln}{C.RESET}")
+    print(sep(50) + "\n")
+    lines = []
+    while True:
+        try:
+            s = input(f"{C.CYAN}❯{C.RESET} ")
+        except EOFError:
+            break
+        t, low = s.strip(), s.strip().lower()
+        if low in ("batal", "batalkan"):
+            return None
+        if t == "":
+            break
+        if low in ("terakhir", "last"):
+            items = uri_history_list()
+            if not items:
+                warn("Belum ada riwayat paste."); continue
+            try:
+                uris, _ = read_uri_file(items[0][0])
+            except (OSError, ValueError) as e:
+                err(f"Gagal baca riwayat: {e}"); continue
+            lines += uris
+            ok(f"{len(uris)} link dari paste terakhir. Enter untuk lanjut, atau tambah lagi.")
+            continue
+        if low in ("riwayat", "history"):
+            got = _uri_history_pick()
+            if got:
+                lines += got
+                ok(f"{len(got)} link dari riwayat. Enter untuk lanjut, atau tambah lagi.")
+            continue
+        cand = os.path.expanduser(t.strip("'\""))
+        if "://" not in t and (os.path.isfile(cand) or cand.lower().endswith((".txt", ".list", ".lst"))):
+            try:
+                uris, skipped = read_uri_file(cand)
+            except (OSError, ValueError) as e:
+                err(f"Gagal baca file: {e}"); continue
+            if not uris:
+                warn("Tidak ada link URI di file itu."); continue
+            lines += uris
+            ok(f"{len(uris)} link dari {os.path.basename(cand)}" + (f" ({skipped} baris lain dilewati)" if skipped else "")
+               + ". Enter untuk lanjut, atau tambah lagi.")
+            continue
+        lines.append(s)
+    return lines
+
+
 def feature_convert_to_clash():
     print()
     section("Masukkan node (Format URI)")
-    lines = _collect_lines(["Paste vless:// atau vmess:// atau trojan:// (satu per baris).",
-                            "Tekan Enter 2x untuk selesai.", "Ketik 'batal' untuk kembali ke menu."])
+    lines = _collect_uri_lines(["Paste vless:// atau vmess:// atau trojan:// (satu per baris).",
+                                "Tekan Enter 2x untuk selesai.", "Ketik 'batal' untuk kembali ke menu."])
     if lines is None:
         return
     if not lines:
         err("Tidak ada input."); time.sleep(1.2); return
+    uri_history_save(lines)         # supaya lain kali cukup ketik `terakhir` / `riwayat`
 
     extra = []          # [(node, deskripsi)] varian lolos dari Uji Bug (aksi [U]); ikut diproses saat [L]
     while True:
@@ -1938,6 +2109,7 @@ def feature_convert_to_clash():
 
         if aksi == "l":
             if valid or extra:
+                uri_history_save(lines)             # daftar akhir (setelah tambah/hapus) juga masuk riwayat
                 break
             warn("Belum ada node valid."); time.sleep(1.2)
         elif aksi == "u":
@@ -1952,8 +2124,8 @@ def feature_convert_to_clash():
             return
         elif aksi == "t":
             print(); section("Tambah Node Lagi")
-            more = _collect_lines(["Paste tautan baru (satu per baris).", "Enter kosong = selesai.",
-                                   "Ketik 'batalkan' untuk batal nambah."])
+            more = _collect_uri_lines(["Paste tautan baru (satu per baris).", "Enter kosong = selesai.",
+                                       "Ketik 'batalkan' untuk batal nambah."])
             if more:
                 lines += more
         elif aksi == "h":
@@ -3228,7 +3400,7 @@ def _node_source():
         path = _pick_file([(lbl, p) for lbl, p in files], "Pilih nomor file")
         return load_provider_nodes(path) if path else None
     if pilih == "2":
-        lines = _collect_lines(["Paste link, satu per baris. Enter kosong = selesai.", "Ketik 'batal' untuk kembali."])
+        lines = _collect_uri_lines(["Paste link, satu per baris. Enter kosong = selesai.", "Ketik 'batal' untuk kembali."])
         if not lines:
             return None
         nodes = []

@@ -3,6 +3,13 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.17.0] - 2026-12-11
+
+### Ditambahkan
+- Convert (URI ➜ Clash): di prompt paste bisa mengetik `terakhir` (pakai paste terakhir), `riwayat` (pilih dari 20 paste terakhir), atau path file `.txt` berisi link, jadi tidak perlu paste ulang. Berlaku juga di aksi `[T]` tambah node dan di sumber node "paste" pada menu lain yang memakai input yang sama.
+- Riwayat paste disimpan otomatis di `hasil/uri-history/` (satu file `.txt` per paste, isi sama tidak digandakan, izin 600 bila didukung). File berisi UUID/password, jadi jangan dibagikan.
+- File `.txt` boleh berisi komentar `#`, baris kosong, atau satu blob base64 hasil subscription.
+
 ## [0.16.0] - 2026-12-11
 
 ### Ditambahkan
