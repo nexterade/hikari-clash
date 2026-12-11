@@ -3,6 +3,16 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.19.0] - 2026-12-12
+
+### Diubah
+- Uji Bug: daftar hasil sniffer sekarang menampilkan **laporan `.md`** (satu entri per rekaman), bukan `.json`. Kandidat dibaca dari blok `SNI`, `Address`, `Host di IP milik operator`, dan `Kandidat bug berpath`; IP edge diambil dari kolom IP tabel hanya untuk host yang masih ada di blok SNI. File `.md` boleh disunting dulu (hapus host yang tidak mau diuji, IP dan port-nya ikut hilang). Rekaman lama tanpa `.md` tetap muncul sebagai `.json`/`.csv`/`.jsonl`.
+- Urutan uji: config asli dulu, lalu bergiliran antar node, metode termurah lebih dulu.
+- Peringatan "jumlah tes besar" di Mode Lazy sekarang menyebut penyebabnya (bug × IP edge × port, per node) dan cara menguranginya.
+
+### Ditambahkan
+- Ctrl+C saat uji tidak lagi membuang hasil: varian yang sudah selesai tetap dihasilkan (hasil, `bug-ok.yaml`, `report.md`, profil, menu "Pakai varian yang lolos"). Yang belum diuji tidak dihitung gagal dan tidak masuk laporan/profil; `report.md` menandai "Uji dihentikan (hasil sementara)". Berlaku untuk mode TCP, Mihomo, dan V2Ray/Xray.
+
 ## [0.18.0] - 2026-12-12
 
 ### Ditambahkan

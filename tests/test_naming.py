@@ -250,14 +250,15 @@ class SnifferFilesInBugtest(Base):
             {"sniff_host": "dead.example", "dst_ip": "9.9.9.9", "dst_port": "443", "network": "TCP", "download": 0, "upload": 5},
             {"dst_ip": "5.6.7.8", "dst_port": "8443", "network": "TCP", "download": 70, "upload": 1}]
 
-    def test_lists_one_entry_per_recording_and_skips_md(self):
+    def test_lists_one_entry_per_recording_preferring_md(self):
         self.make("instagram_20261126_132543.json", self.ROWS)
         _w(os.path.join(h.SNIFFER_OUT_DIR, "instagram_20261126_132543.csv"), "x")
         _w(os.path.join(h.SNIFFER_OUT_DIR, "instagram_20261126_132543.md"), "x")
         _w(os.path.join(h.SNIFFER_OUT_DIR, "lain_20261126_000000.csv"), "x")
         _w(os.path.join(h.SNIFFER_OUT_DIR, "path_20261126_132600.jsonl"), "")
         names = [n for _, n in h.sniffer_result_files()]
-        self.assertEqual(sorted(names), ["instagram_20261126_132543.json", "lain_20261126_000000.csv", "path_20261126_132600.jsonl"])
+        # laporan .md menggantikan .json/.csv dengan nama dasar yang sama; rekaman tanpa .md tetap muncul
+        self.assertEqual(sorted(names), ["instagram_20261126_132543.md", "lain_20261126_000000.csv", "path_20261126_132600.jsonl"])
 
     def test_candidates_only_from_connections_that_received_data(self):
         c = h.sniffer_file_candidates(self.make("a.json", self.ROWS))

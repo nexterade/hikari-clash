@@ -1081,12 +1081,14 @@ def mihomo_probe_config(plist, port, dns_servers=None):
 
 
 def mihomo_delays(core, proxies, test_url, timeout_ms, workers, base=None, live=None,
-                  verify_url=None, max_ping=0, tick=None, dns_servers=None):
+                  verify_url=None, max_ping=0, tick=None, dns_servers=None, sink=None):
     """Satu batch URL-test lewat mihomo. proxies: {id: dict}. base: {id: index node asal} (penolakan satu
     node ikut menolak semua varian-nya). Node lolos hanya kalau delay > 0 di test_url DAN (bila verify_url)
     di URL kedua juga, dengan rata-rata <= max_ping (0 = tanpa batas).
     Return (ok {id: ms}, gagal {id: (jenis, pesan)}, ditolak {id: pesan});
-    jenis: urltest | unstable | slow. tick(ok: bool) dipanggil tiap node selesai."""
+    jenis: urltest | unstable | slow. tick(ok: bool) dipanggil tiap node selesai.
+    sink (dict, opsional): diisi bertahap ("ok", "fails", "rejected") supaya hasil sementara tetap ada kalau
+    uji dihentikan (Ctrl+C): isinya hanya node yang SUDAH selesai dites; yang sedang berjalan saat berhenti tidak ikut."""
     timeout_ms = clamp_delay_timeout(timeout_ms)
     work = tempfile.mkdtemp(prefix="sub2yaml_")
     proc = None
@@ -1094,6 +1096,8 @@ def mihomo_delays(core, proxies, test_url, timeout_ms, workers, base=None, live=
         port = free_port()
         order = list(proxies)
         rejected = {}
+        if sink is not None:
+            sink["rejected"] = rejected
         cfg_path = os.path.join(work, "config.yaml")
 
         def build():
@@ -1158,7 +1162,11 @@ def mihomo_delays(core, proxies, test_url, timeout_ms, workers, base=None, live=
             except Exception as e:
                 return None, str(e)[:100]
 
+        stop = threading.Event()
+
         def one(i):
+            if stop.is_set():
+                return i, None, ("urltest", "dihentikan")
             ms, e = probe(i, test_url)
             res = (i, ms, None)
             if not ms:
@@ -1171,17 +1179,30 @@ def mihomo_delays(core, proxies, test_url, timeout_ms, workers, base=None, live=
                     res = (i, (ms + ms2) // 2, None)
             if res[1] and max_ping and res[1] > max_ping:
                 res = (i, None, ("slow", f"{res[1]}ms > batas {max_ping}ms"))
+            if stop.is_set():                    # dihentikan saat probe berjalan: hasil tidak dicatat
+                return res
+            if res[1]:
+                ok[i] = max(1, res[1])
+            else:
+                fails[i] = res[2]
             if tick:
                 tick(bool(res[1]))
             return res
 
         ok, fails = {}, {}
-        with ThreadPoolExecutor(max_workers=workers) as ex:
-            for i, ms, bad in ex.map(one, order):
-                if ms:
-                    ok[i] = max(1, ms)
-                else:
-                    fails[i] = bad
+        if sink is not None:
+            sink["ok"], sink["fails"] = ok, fails
+        ex = ThreadPoolExecutor(max_workers=workers)
+        try:
+            for _ in ex.map(one, order):
+                pass
+        except BaseException:                    # Ctrl+C: batalkan antrean, simpan hanya yang sudah selesai
+            stop.set()
+            ex.shutdown(wait=False, cancel_futures=True)
+            if sink is not None:
+                sink["ok"], sink["fails"] = dict(ok), dict(fails)
+            raise
+        ex.shutdown()
         return ok, fails, rejected
     finally:
         if proc and proc.poll() is None:

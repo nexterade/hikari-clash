@@ -1460,22 +1460,107 @@ SNIFFER_PICK_LIMIT = 15
 
 
 def sniffer_result_files():
-    """File hasil sniffer yang bisa dipakai: [(path, label)] terbaru dulu. Satu entri per rekaman: .json (atau .csv bila
-    .json tidak ada) + log penangkap path .jsonl. File .md (laporan) dan config tidak termasuk."""
-    d = SNIFFER_OUT_DIR
-    out = {}
-    for pattern in ("*.json", "*.csv", "*.jsonl"):
-        for fn in glob.glob(os.path.join(d, pattern)):
+    """File hasil sniffer yang bisa dipakai: [(path, label)] terbaru dulu. Satu entri per rekaman: laporan .md bila ada
+    (kandidatnya bisa disunting dulu: hapus host yang tidak mau diuji); kalau tidak ada .md, jatuh ke .json, lalu .csv,
+    lalu log penangkap path .jsonl. Config (.yaml) tidak termasuk."""
+    prio = {".md": 0, ".json": 1, ".csv": 2, ".jsonl": 3}
+    best = {}
+    for pattern in ("*.md", "*.json", "*.csv", "*.jsonl"):
+        for fn in glob.glob(os.path.join(SNIFFER_OUT_DIR, pattern)):
             stem, ext = os.path.splitext(fn)
-            if ext == ".csv" and os.path.isfile(stem + ".json"):
-                continue
-            out[fn] = os.path.basename(fn)
+            if stem not in best or prio[ext] < prio[best[stem][1]]:
+                best[stem] = (fn, ext)
+    out = {fn: os.path.basename(fn) for fn, _ in best.values()}
     return sorted(out.items(), key=lambda kv: os.path.getmtime(kv[0]), reverse=True)
+
+
+_MD_CELL_SEP = re.compile(r"(?<!\\)\|")
+
+
+def _md_block(lines, header_re):
+    """Isi blok ``` pertama setelah judul yang cocok header_re (list baris tidak kosong); [] kalau tidak ada."""
+    for i, ln in enumerate(lines):
+        if not header_re.match(ln):
+            continue
+        j = i + 1
+        while j < len(lines) and not lines[j].lstrip().startswith("```") and not lines[j].startswith("#"):
+            j += 1
+        if j >= len(lines) or not lines[j].lstrip().startswith("```"):
+            return []
+        body, j = [], j + 1
+        while j < len(lines) and not lines[j].lstrip().startswith("```"):
+            if lines[j].strip():
+                body.append(lines[j].strip())
+            j += 1
+        return body
+    return []
+
+
+def md_file_candidates(text):
+    """Kandidat dari laporan sniffer/penangkap path (.md) → {"domains", "ips", "ports", "paths", "bugpaths"}.
+    Yang dibaca: blok SNI, 'Host di IP milik operator', Address (host:port), 'Kandidat bug berpath', dan kolom IP di tabel
+    untuk host yang masih ada di daftar SNI. Jadi menghapus satu host dari daftar SNI di file .md juga membuang IP dan
+    port-nya."""
+    lines = text.splitlines()
+    out = {"domains": [], "ips": [], "ports": [], "paths": [], "bugpaths": []}
+
+    def add(key, val):
+        val = str(val or "").strip()
+        if val and val not in out[key]:
+            out[key].append(val)
+
+    sni = _md_block(lines, re.compile(r"^#{2,3}\s+SNI\b"))
+    ophosts = _md_block(lines, re.compile(r"^#{2,3}\s+Host di IP milik operator"))
+    addr = _md_block(lines, re.compile(r"^#{2,3}\s+Address\b"))
+    bugpaths = _md_block(lines, re.compile(r"^#{2,3}\s+Kandidat bug berpath"))
+
+    def addr_parts(ln):
+        host = ln.split("#", 1)[0].strip()
+        h, _, p = host.rpartition(":")
+        return (h, p) if h and p.isdigit() else (host, "")
+
+    for d in sni + ophosts:
+        add("domains", d)
+    if not out["domains"]:                                   # laporan tanpa blok SNI: pakai host dari daftar Address
+        for ln in addr:
+            h, _ = addr_parts(ln)
+            if h and not ip_literal(h):
+                add("domains", h)
+    for c in bugpaths:
+        host, _, rest = c.partition("/")
+        add("bugpaths", c)
+        add("domains", host)
+        if rest:
+            add("paths", "/" + rest.split("/", 1)[0])
+    allowed = set(out["domains"])
+    for ln in addr:
+        h, p = addr_parts(ln)
+        if ip_literal(h):
+            add("ips", h); add("ports", p)
+        elif h in allowed:
+            add("ports", p)
+    cols = None
+    for ln in lines:                                         # tabel koneksi: ambil IP milik host yang masih dipilih
+        if not ln.startswith("|"):
+            cols = None
+            continue
+        cells = [c.strip() for c in _MD_CELL_SEP.split(ln.strip().strip("|"))]
+        if "Host (SNI)" in cells and "IP" in cells:
+            cols = (cells.index("Host (SNI)"), cells.index("IP"))
+            continue
+        if cols and len(cells) > max(cols) and cells[cols[0]] in allowed:
+            for ip in cells[cols[1]].split(","):
+                if ip_literal(ip.strip()):
+                    add("ips", ip.strip())
+    return out
 
 
 def sniffer_file_candidates(path):
     """Kandidat dari satu file hasil sniffer → {"domains", "ips", "ports", "paths", "bugpaths"} (list unik berurutan).
     Hanya koneksi yang MENERIMA data (download > 0) untuk .json/.csv. Raise OSError/ValueError bila file tak terbaca."""
+    if path.lower().endswith(".md"):
+        with open(path, "r", encoding="utf-8") as f:
+            return md_file_candidates(f.read())
     out = {"domains": [], "ips": [], "ports": [], "paths": [], "bugpaths": []}
 
     def add(key, val):
@@ -1538,6 +1623,7 @@ def _pick_sniffer_tokens(field, label):
     shown = files[:SNIFFER_PICK_LIMIT]
     while True:
         print(f"\n  {C.BOLD}Hasil sniffer{C.RESET} {C.DIM}(hasil/sniffer/) — pilih sebagai kandidat {label}:{C.RESET}")
+        print(f"  {C.DIM}Laporan .md bisa disunting dulu: hapus baris host yang tidak mau diuji.{C.RESET}")
         for i, (fn, name) in enumerate(shown, 1):
             when = time.strftime("%d-%m %H:%M", time.localtime(os.path.getmtime(fn)))
             print(f"  {C.CYAN}[{i}]{C.RESET} {truncate(name, 34):<34} {C.DIM}{when}  {_human_size(os.path.getsize(fn))}{C.RESET}")
@@ -1827,23 +1913,47 @@ def feature_bugtest(nodes):
     print(f"\n  {len(tested)} node · {n_var} varian + {len(tested)} config asli · mode "
           f"{' + '.join(bt.MODE_LABEL[m] for m in modes)}")
     if n_var > 400:
-        warn("Jumlah tes besar — bisa lama. Ctrl+C untuk menghentikan.")
+        warn("Jumlah tes besar — bisa lama.")
+        if lazy:
+            print(f"  {C.DIM}Biasanya karena perkalian {len(lz['bugs'])} bug × IP edge (tambahan + hasil resolve) × "
+                  f"{len(lz['ports'])} port di metode berbasis IP, dihitung untuk tiap node.{C.RESET}")
+            print(f"  {C.DIM}Kurangi: pilih node lebih sedikit, buang host/IP tak relevan dari file .md sniffer, atau lewati IP edge.{C.RESET}")
+        print(f"  {C.DIM}Ctrl+C kapan saja: varian yang sudah lolos tetap dihasilkan (hasil sementara).{C.RESET}")
     if not ask_yn(f"{C.YELLOW}Mulai? (Y/n) ❯{C.RESET} ", default=True):
         return None
 
     print()
+    interrupted = False
     try:
-        bt.test_variants(variants, modes, opts, progress=_bug_progress)
-        if bt.tcp_intercepted(variants):
-            warn("Hampir semua TCP connect <3 ms: koneksi dijawab Box/Nikki/VPN lokal. Matikan dulu atau pakai mode Mihomo/V2Ray.")
-        combos = [] if lazy else bt.make_combos(variants)
-        if combos and ask_yn(f"\n{C.YELLOW}Uji juga gabungan terbaik tiap field ({len(combos)} node)? (Y/n) ❯{C.RESET} ", default=True):
-            bt.test_variants(combos, modes, opts, progress=_bug_progress)
-            variants += combos
+        try:
+            bt.test_variants(variants, modes, opts, progress=_bug_progress)
+        except KeyboardInterrupt:
+            interrupted = True                      # hasil sementara: varian yang sudah selesai tetap dipakai
+        if not interrupted:
+            if bt.tcp_intercepted(variants):
+                warn("Hampir semua TCP connect <3 ms: koneksi dijawab Box/Nikki/VPN lokal. Matikan dulu atau pakai mode Mihomo/V2Ray.")
+            combos = [] if lazy else bt.make_combos(variants)
+            if combos and ask_yn(f"\n{C.YELLOW}Uji juga gabungan terbaik tiap field ({len(combos)} node)? (Y/n) ❯{C.RESET} ", default=True):
+                try:
+                    bt.test_variants(combos, modes, opts, progress=_bug_progress)
+                except KeyboardInterrupt:
+                    interrupted = True
+                variants += combos
     except RuntimeError as e:
         err(f"Uji gagal: {e}"); pause(); return None
     except KeyboardInterrupt:
-        print(); warn("Uji dihentikan."); pause(); return None
+        print()                                     # Ctrl+C di pertanyaan gabungan: lanjut dengan hasil yang ada
+    interrupt_meta = None
+    if interrupted:
+        print()
+        total = sum(1 for v in variants if v["kind"] != "base")
+        variants = [v for v in variants if not v.get("untested")]
+        done = sum(1 for v in variants if v["kind"] != "base")
+        interrupt_meta = {"done": done, "total": total}
+        warn(f"Uji dihentikan: {done} dari {total} varian sempat diuji. Hasil di bawah hanya dari yang sudah selesai; "
+             f"sisanya tidak dihitung gagal dan tidak masuk profil.")
+        if not variants:
+            warn("Belum ada yang selesai diuji."); pause(); return None
 
     _bug_show_results(bt, variants, modes)
     ok_v = bt.passing(variants)
@@ -1854,7 +1964,8 @@ def feature_bugtest(nodes):
     out_dir = os.path.join(BUGTEST_DIR, time.strftime("%d%m%Y_%H%M%S"))
     try:
         files = bt.write_outputs(variants, modes, out_dir, lambda ns: dump_yaml({"proxies": ns}), skipped,
-                                 {"when": when, "test_url": bt.DEFAULT_TEST_URL}, recs=recs, changes=changes,
+                                 {"when": when, "test_url": bt.DEFAULT_TEST_URL, "interrupted": interrupt_meta},
+                                 recs=recs, changes=changes,
                                  operator=operator)
         uris = []                                   # link vless/vmess/trojan untuk klien v2ray (v2rayNG, NekoBox, dst.)
         for v in ok_v:

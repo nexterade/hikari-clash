@@ -1052,8 +1052,9 @@ def run_tcp(variants, timeout=5.0, workers=32, progress=None, phantom_verify=Tru
             return v, {"ok": None, "ms": None, "conn_ms": None, "detail": why}
         return v, tcp_probe(v["node"], timeout, phantom_verify)
 
-    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(variants) or 1))) as ex:
-        futs = [ex.submit(job, v) for v in variants]
+    ex = ThreadPoolExecutor(max_workers=max(1, min(workers, len(variants) or 1)))
+    futs = [ex.submit(job, v) for v in variants]
+    try:
         for f in as_completed(futs):
             v, r = f.result()
             v["res"]["tcp"] = r
@@ -1061,6 +1062,14 @@ def run_tcp(variants, timeout=5.0, workers=32, progress=None, phantom_verify=Tru
                 done += 1
             if progress:
                 progress("tcp", done, len(variants))
+    except BaseException:                       # Ctrl+C: batalkan antrean; yang sudah selesai tetap dicatat
+        ex.shutdown(wait=False, cancel_futures=True)
+        for f in futs:
+            if f.done() and not f.cancelled() and f.exception() is None:
+                v, r = f.result()
+                v["res"].setdefault("tcp", r)
+        raise
+    ex.shutdown()
 
 
 def tcp_intercepted(variants):
@@ -1100,10 +1109,22 @@ def run_mihomo(variants, core, test_url=DEFAULT_TEST_URL, timeout_ms=5000, worke
         if progress:
             progress("mihomo", done[0], len(variants))
 
-    ok, fails, rejected = s2y.mihomo_delays(core, proxies, test_url, timeout_ms, workers, tick=tick,
-                                            dns_servers=dns_servers)
+    sink = {}
+    try:
+        ok, fails, rejected = s2y.mihomo_delays(core, proxies, test_url, timeout_ms, workers, tick=tick,
+                                                dns_servers=dns_servers, sink=sink)
+    except KeyboardInterrupt:                   # hasil sementara: hanya varian yang sudah selesai dites
+        ok, fails, rejected = sink.get("ok", {}), sink.get("fails", {}), sink.get("rejected", {})
+        _apply_mihomo(variants, ok, fails, rejected, partial=True)
+        raise
+    _apply_mihomo(variants, ok, fails, rejected)
+
+
+def _apply_mihomo(variants, ok, fails, rejected, partial=False):
     for v in variants:
         i = v["id"]
+        if partial and i not in ok and i not in fails and i not in rejected:
+            continue
         if i in ok:
             v["res"]["mihomo"] = {"ok": True, "ms": ok[i], "detail": f"URL-test {ok[i]}ms"}
         elif i in rejected:
@@ -1400,11 +1421,13 @@ def run_v2ray(variants, core, flavor, test_url=DEFAULT_TEST_URL, timeout=6.0, wo
             v["res"]["v2ray"] = {"ok": False, "ms": None, "detail": f"tidak didukung: {e}"}
             tick()
     results = {}
-    for i in range(0, len(items), batch):
-        results.update(_xray_batch(core, flavor, items[i:i + batch], test_url, timeout, workers, tick))
-    for v in variants:
-        if v["id"] in results:
-            v["res"]["v2ray"] = results[v["id"]]
+    try:
+        for i in range(0, len(items), batch):
+            results.update(_xray_batch(core, flavor, items[i:i + batch], test_url, timeout, workers, tick))
+    finally:                                    # Ctrl+C: batch yang sudah selesai tetap dicatat
+        for v in variants:
+            if v["id"] in results:
+                v["res"]["v2ray"] = results[v["id"]]
 
 
 # =====================================================================
@@ -1424,6 +1447,38 @@ def finalize(v, modes):
         v["reason"] = ""
 
 
+def _priority(variants):
+    """Urutan uji: config asli dulu, lalu bergiliran antar node (varian ke-1 tiap node, ke-2, ...). Kalau uji dihentikan
+    di tengah, hasil sementara tetap mewakili semua node dan metode termurah (urutan bawaan = metode paling murah dulu)."""
+    seen, keyed = {}, []
+    for pos, v in enumerate(variants):
+        if v["kind"] == "base":
+            keyed.append(((0, 0, v["base"], pos), v))
+        else:
+            r = seen.get(v["base"], 0)
+            seen[v["base"]] = r + 1
+            keyed.append(((1, r, v["base"], pos), v))
+    return [v for _, v in sorted(keyed, key=lambda kv: kv[0])]
+
+
+def is_complete(v, modes):
+    """Varian selesai diuji: ada mode yang menggagalkannya, atau semua mode terpilih sudah punya hasil."""
+    return any(v["res"].get(m, {}).get("ok") is False for m in modes) or all(m in v["res"] for m in modes)
+
+
+def settle_interrupted(variants, modes):
+    """Setelah uji dihentikan: hitung hasil, tandai varian yang belum selesai sebagai v['untested'] (bukan lolos, bukan gagal).
+    Return jumlah varian yang belum selesai."""
+    modes = [m for m in MODES if m in modes]
+    n = 0
+    for v in variants:
+        finalize(v, modes)
+        if not is_complete(v, modes):
+            v["ok"], v["ms"], v["untested"], v["reason"] = False, None, True, "belum diuji (uji dihentikan)"
+            n += 1
+    return n
+
+
 def test_variants(variants, modes, opts=None, progress=None):
     """Jalankan mode berurutan sesuai urutan MODES. Varian yang gagal di satu mode tidak ikut mode berikutnya.
     opts: timeout (detik), test_url, mihomo_core, v2ray_core, v2ray_flavor, workers.
@@ -1432,10 +1487,13 @@ def test_variants(variants, modes, opts=None, progress=None):
     modes = [m for m in MODES if m in modes]
     timeout = float(opts.get("timeout", 5.0))
     url = opts.get("test_url") or DEFAULT_TEST_URL
-    alive = list(variants)
+    alive = _priority(variants)
     set_dns_servers(opts.get("dns_servers"))
     try:
         return _test_variants(variants, modes, opts, progress, timeout, url, alive)
+    except KeyboardInterrupt:                   # hasil sementara tetap valid; pemanggil memutuskan apa yang ditampilkan
+        settle_interrupted(variants, modes)
+        raise
     finally:
         set_dns_servers(None)
 
@@ -1493,6 +1551,8 @@ def report_data(variants, modes, skipped=(), meta=None):
            "mode": [MODE_LABEL[m] for m in MODES if m in modes]}
     if meta.get("test_url") and any(m in modes for m in ("mihomo", "v2ray")):
         rep["url_tes"] = meta["test_url"]
+    if meta.get("interrupted"):
+        rep["dihentikan"] = dict(meta["interrupted"])
     names = {}
     for v in variants:
         names.setdefault(v["base"], v["base_name"])
@@ -1748,6 +1808,10 @@ def report_markdown(variants, modes, skipped=(), meta=None, recs=None, changes=N
     L.append(f"- **Mode:** {' + '.join(MODE_LABEL[m] for m in MODES if m in modes)}")
     if meta.get("test_url") and any(m in modes for m in ("mihomo", "v2ray")):
         L.append(f"- **URL tes:** {meta['test_url']}")
+    if meta.get("interrupted"):
+        it = meta["interrupted"]
+        L.append(f"- **Uji dihentikan (hasil sementara):** {it.get('done', 0)} dari {it.get('total', 0)} varian sempat diuji; "
+                 f"{it.get('total', 0) - it.get('done', 0)} lainnya belum diuji dan tidak ada di laporan ini")
     names = {}
     for v in variants:
         names.setdefault(v["base"], v["base_name"])

@@ -23,22 +23,37 @@ Di tiap prompt kandidat (SNI, Host, Address, Port, Path, Phantom, dan **Bug / IP
 
 ```text
 Hasil sniffer (hasil/sniffer/) — pilih sebagai kandidat bug:
-[1] instagram_20261126_132543.json   26-11 13:29  41.2 KiB
-[2] path_20261126_132600.jsonl       26-11 13:26  1.98 KiB
+[1] instagram_20261126_132543.md     26-11 13:29  41.2 KiB
+[2] path_20261126_132600.md          26-11 13:26  1.98 KiB
 File (nomor, pisah koma, L = semua (56); Enter = lewati) ❯
 ```
 
-Boleh pilih beberapa (`1,2`) lalu tetap menempel kandidat manual di bawahnya; keduanya digabung. Yang diambil hanya koneksi yang **menerima data** (download > 0 B):
+Yang ditampilkan adalah **laporan `.md`** tiap rekaman (satu entri per rekaman). `.json`/`.csv`/`.jsonl` hanya muncul untuk rekaman yang tidak punya `.md`. Laporan `.md` boleh **disunting dulu**: hapus baris host yang tidak mau diuji dari blok `SNI`, dan IP serta port milik host itu ikut hilang dari kandidat.
+
+Boleh pilih beberapa (`1,2`) lalu tetap menempel kandidat manual di bawahnya; keduanya digabung. Yang dibaca dari `.md` hanya host yang **membalas data** (blok `SNI`, `Address`, `Host di IP milik operator`, `Kandidat bug berpath`, dan kolom IP di tabel untuk host yang masih ada di blok SNI):
 
 | Prompt | Diambil dari file |
 |---|---|
-| Bug (Lazy), SNI, Host, Phantom | domain/host hasil sniff (+ bug berpath `host/path` dari log `.jsonl`) |
-| Address | domain + IP |
-| IP edge (Lazy) | IP |
-| Port | port tujuan |
-| Path | segmen path dari log `.jsonl` |
+| Bug (Lazy), SNI, Host, Phantom | host di blok SNI + host di IP operator (+ bug berpath `host/path`) |
+| Address | host + IP |
+| IP edge (Lazy) | IP milik host yang masih ada di blok SNI, plus IP murni di blok Address |
+| Port | port dari blok Address |
+| Path | segmen path dari bug berpath |
 
 Nomor di luar daftar atau input asal ditolak dan ditanya ulang. Kalau `hasil/sniffer/` kosong, daftar tidak ditampilkan. Kandidat dari sniffer bukan jaminan bisa dipakai — tetap diuji seperti kandidat lain.
+
+## Uji dihentikan di tengah (Ctrl+C)
+
+Ctrl+C saat uji berjalan **tidak membuang hasil**. Varian yang sudah selesai diuji tetap diproses seperti biasa (tampilan hasil, `bug-ok.yaml`, `report.md`, profil operator, dan menu "Pakai varian yang lolos"). Misalnya 100 varian dihentikan di 60: 60 itu dilaporkan, 40 sisanya **tidak dihitung gagal** dan tidak ikut laporan atau profil.
+
+- Urutan uji: config asli dulu, lalu bergiliran antar node (varian ke-1 tiap node, lalu ke-2, dst.), dengan metode termurah lebih dulu. Hasil sementara jadi mewakili semua node, bukan hanya node pertama.
+- Dengan beberapa mode (mis. TCP + Mihomo), varian yang lolos mode pertama tapi belum sempat diuji di mode berikutnya dianggap **belum selesai**, bukan lolos.
+- `report.md` menandai "Uji dihentikan (hasil sementara)" beserta jumlah yang sempat diuji.
+- Pada mode V2Ray/Xray, batch yang sedang berjalan saat Ctrl+C hilang; batch sebelumnya tetap tercatat.
+
+## Kenapa jumlah varian Lazy bisa puluhan ribu
+
+Tiga metode berbasis IP (`ip-bug-sni`, `wildcard-ip`, `http-wildcard-ip`) memasangkan **setiap bug dengan setiap IP edge**. Contoh: 50 bug × 79 IP ≈ 3.950 varian per metode, jadi ±12.700 per node, dan 8 node ≈ 100 ribu. Itu hitungan yang benar, bukan salah hitung. Cara menguranginya: pilih node lebih sedikit, buang host dan IP yang tidak relevan dari `.md` sniffer (IP edge hanya berguna kalau satu CDN dengan server), atau lewati IP edge tambahan. Script menampilkan peringatan dan penyebabnya kalau jumlahnya lebih dari 400.
 
 ## Mode tes
 

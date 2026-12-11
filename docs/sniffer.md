@@ -14,7 +14,7 @@ Config khusus **mengintip koneksi**, bukan menerowongnya: **tanpa node, tanpa pr
 
 **Laporan Markdown (`<nama>_<tanggal>_<jam>.md`, mis. `instagram_20261126_132543.md`; tanpa nama: `koneksi_…`):** dibuat otomatis saat sesi inspector disimpan. Isinya hanya koneksi yang **menerima data** (download > 0 B), koneksi serupa digabung (aplikasi + protokol + port + host + chain; IP-nya dikumpulkan), upload dan download dijumlahkan, lalu ditutup dengan daftar kandidat SNI, Address (`host:port`), dan wildcard domain format rule-set Mihomo. Kolom Catatan menandai `HTTP polos`, `respons kecil` (bisa redirect/halaman operator), `host dari DNS, bukan SNI`, dan `tanpa SNI`. Untuk rekaman lama: `python3 sniffer.py laporan <nama>_XXXX.json [keluaran.md]` (JSON atau CSV). Kandidat bukan jaminan gratis; buktinya paling kuat kalau direkam di SIM tanpa kuota reguler.
 
-**Dipakai lagi di Uji Bug:** file hasil sniffer (`.json`, atau `.csv` bila tidak ada `.json`, dan log path `.jsonl`; laporan `.md` tidak ditampilkan) muncul sebagai daftar bernomor di Uji Bug → [Mode Lazy dan field biasa](bugtest.md#kandidat-dari-hasil-sniffer). Hanya koneksi yang menerima data yang diambil.
+**Dipakai lagi di Uji Bug:** laporan sniffer `.md` (atau `.json`/`.csv`/`.jsonl` untuk rekaman lama yang tidak punya `.md`) muncul sebagai daftar bernomor di Uji Bug → [Mode Lazy dan field biasa](bugtest.md#kandidat-dari-hasil-sniffer). Hanya koneksi yang menerima data yang diambil, dan `.md` boleh disunting dulu untuk membuang host yang tidak mau diuji.
 
 Log penangkap path memakai nama `<nama>_path_<tanggal>_<jam>.md/.jsonl` (tanpa nama: `path_…`).
 
