@@ -3,6 +3,15 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.22.0] - 2026-12-12
+
+### Ditambahkan
+- Menu LuCI **Services > Hikari NetStat** di paket OpenWrt: laporan NetStat bisa dibuka langsung dari LuCI (`/cgi-bin/luci/admin/services/hikari-netstat`) tanpa terminal. Berisi menu.d, ACL rpcd, dan view JS; postinst menyegarkan cache LuCI dan rpcd.
+- Secret controller dideteksi otomatis di OpenWrt: bila `SECRET` kosong, init script membaca `secret:` dari config core yang berjalan (`/etc/nikki/run/config.yaml`, lalu `/etc/openclash/config.yaml`). Mixin Nikki menimpa secret config profil, penyebab `HTTP 401 (secret salah?)`.
+
+### Diubah
+- Bawaan baru di OpenWrt: `SECRET=""` (otomatis) dan `LISTEN=""` = IP LAN router:9199 (sebelumnya `127.0.0.1:9199`) supaya menu LuCI bisa menampilkannya. Halaman tanpa login, jadi terbuka untuk seluruh LAN; mau tertutup, set `LISTEN="127.0.0.1:9199"`. `stats.conf` lama tidak ditimpa saat upgrade.
+
 ## [0.21.0] - 2026-12-12
 
 ### Diubah

@@ -3,6 +3,7 @@ import builtins
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -147,7 +148,12 @@ class NetstatIpk(unittest.TestCase):
 
     def test_files_and_modes(self):
         m = {x.name: x for x in self.data.getmembers() if x.isfile()}
-        self.assertEqual(sorted(m), ["./etc/hikari-stats/stats.conf", "./etc/init.d/hikari-stats", "./usr/bin/hikari-stats"])
+        self.assertEqual(sorted(m), [
+            "./etc/hikari-stats/stats.conf", "./etc/init.d/hikari-stats", "./usr/bin/hikari-stats",
+            "./usr/share/luci/menu.d/luci-app-hikari-netstat.json",
+            "./usr/share/rpcd/acl.d/luci-app-hikari-netstat.json",
+            "./www/luci-static/resources/view/hikari-netstat/status.js"])
+        self.assertEqual(m["./www/luci-static/resources/view/hikari-netstat/status.js"].mode, 0o644)
         self.assertEqual(m["./usr/bin/hikari-stats"].mode, 0o755)
         self.assertEqual(m["./etc/init.d/hikari-stats"].mode, 0o755)
         self.assertEqual(m["./etc/hikari-stats/stats.conf"].mode, 0o600)        # bisa berisi secret
@@ -185,7 +191,75 @@ class NetstatIpk(unittest.TestCase):
         conf = self.data.extractfile("./etc/hikari-stats/stats.conf").read().decode()
         script = 'eval "$(cat)"; echo "$API|$LISTEN|$FLUSH|$DATA|$TZ_NAME"'
         r = subprocess.run([shutil.which("sh"), "-c", script], input=conf, capture_output=True, text=True)
-        self.assertEqual(r.stdout.strip(), "http://127.0.0.1:9090|127.0.0.1:9199|10m|/etc/hikari-stats/stats.json|Asia/Jakarta")
+        # LISTEN dan SECRET kosong = otomatis (IP LAN router:9199, secret dari config core yang berjalan)
+        self.assertEqual(r.stdout.strip(), "http://127.0.0.1:9090||10m|/etc/hikari-stats/stats.json|Asia/Jakarta")
+        r = subprocess.run([shutil.which("sh"), "-c", 'eval "$(cat)"; echo "[$SECRET][$LISTEN]"'], input=conf, capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), "[][]")
+
+    def _init_fn(self, call, env=None, path_extra=None):
+        """Jalankan fungsi init script di sh (di-source; hanya mendefinisikan fungsi)."""
+        init = self.data.extractfile("./etc/init.d/hikari-stats").read().decode()
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(d, "init.sh")
+            with open(script, "w", encoding="utf-8") as f:
+                f.write(init)
+            e = dict(os.environ, **(env or {}))
+            if path_extra:
+                e["PATH"] = path_extra + os.pathsep + e["PATH"]
+            r = subprocess.run([shutil.which("sh"), "-c", f'. "{script}"; {call}'], capture_output=True, text=True, env=e)
+        return r.stdout.strip()
+
+    def test_detect_secret_from_running_core_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            nikki = os.path.join(d, "nikki.yaml")
+            clash = os.path.join(d, "openclash.yaml")
+            with open(nikki, "w", encoding="utf-8", newline="") as f:
+                f.write("port: 7890\nexternal-controller: '[::]:9090'\nsecret: \"179220\"\r\n")
+            with open(clash, "w", encoding="utf-8") as f:
+                f.write("secret: 'abc'\n")
+            both = f"{nikki} {clash}"
+            self.assertEqual(self._init_fn("detect_secret", {"HIKARI_SECRET_FILES": both}), "179220")
+            self.assertEqual(self._init_fn("detect_secret", {"HIKARI_SECRET_FILES": f"{d}/tidak-ada {clash}"}), "abc")
+            self.assertEqual(self._init_fn("detect_secret", {"HIKARI_SECRET_FILES": f"{d}/tidak-ada"}), "")
+            with open(nikki, "w", encoding="utf-8") as f:
+                f.write("secret: ''\n")
+            self.assertEqual(self._init_fn("detect_secret", {"HIKARI_SECRET_FILES": nikki}), "")
+
+    def test_lan_ip_from_uci_with_loopback_fallback(self):
+        with tempfile.TemporaryDirectory() as d:
+            uci = os.path.join(d, "uci")
+            with open(uci, "w", encoding="utf-8") as f:
+                f.write('#!/bin/sh\necho "192.168.3.1/24"\n')
+            os.chmod(uci, 0o755)
+            self.assertEqual(self._init_fn("lan_ip", path_extra=d), "192.168.3.1")
+            with open(uci, "w", encoding="utf-8") as f:
+                f.write("#!/bin/sh\nexit 1\n")
+            self.assertEqual(self._init_fn("lan_ip", path_extra=d), "127.0.0.1")
+
+    def test_luci_menu_acl_and_view(self):
+        menu = json.loads(self.data.extractfile("./usr/share/luci/menu.d/luci-app-hikari-netstat.json").read())
+        ent = menu["admin/services/hikari-netstat"]
+        self.assertEqual(ent["action"], {"type": "view", "path": "hikari-netstat/status"})
+        acl = json.loads(self.data.extractfile("./usr/share/rpcd/acl.d/luci-app-hikari-netstat.json").read())
+        self.assertEqual(ent["depends"]["acl"], list(acl))                               # menu hanya muncul bila ACL ada
+        self.assertEqual(acl["luci-app-hikari-netstat"]["read"]["file"], {"/etc/hikari-stats/stats.conf": ["read"]})
+        js = self.data.extractfile("./www/luci-static/resources/view/hikari-netstat/status.js").read().decode()
+        self.assertIn("'require view'", js)
+        self.assertIn("view.extend", js)
+        self.assertIn("9199", js)                                                       # port bawaan bila conf tak terbaca
+        if shutil.which("node"):
+            with tempfile.TemporaryDirectory() as d:
+                f = os.path.join(d, "status.js")
+                with open(f, "w", encoding="utf-8") as fh:
+                    fh.write(js)
+                r = subprocess.run(["node", "--check", f], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_postinst_refreshes_luci_and_url_hint(self):
+        post = self.ctl.extractfile("./postinst").read().decode()
+        self.assertIn("luci-indexcache", post)
+        self.assertIn("rpcd reload", post)
+        self.assertIn("Services > Hikari NetStat", post)
 
     def test_deterministic_and_custom_arch(self):
         with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:

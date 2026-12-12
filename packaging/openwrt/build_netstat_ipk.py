@@ -9,7 +9,8 @@ Hikari /.CLASH — paket OpenWrt (.ipk) untuk Hikari NetStat (collector statisti
 Binary bawaan repo (netstat/bin/hikari-stats) adalah Go static linux/arm64, jadi cocok untuk router arsitektur
 aarch64_* (cek `opkg print-architecture`). Untuk arsitektur lain, build dulu binary-nya (netstat/build.sh,
 ubah GOARCH) lalu berikan lewat --binary. Isi paket: /usr/bin/hikari-stats, init script procd
-/etc/init.d/hikari-stats, dan config /etc/hikari-stats/stats.conf (conffile, izin 600, tidak ditimpa saat upgrade).
+/etc/init.d/hikari-stats, config /etc/hikari-stats/stats.conf (conffile, izin 600, tidak ditimpa saat upgrade),
+dan menu LuCI Services > Hikari NetStat (menu.d + ACL rpcd + view JS yang menanam laporan).
 Tidak ada dependensi paket lain (binary static, zona waktu sudah tertanam).
 """
 
@@ -28,18 +29,44 @@ BIN_PATH = "/usr/bin/hikari-stats"
 INIT_PATH = "/etc/init.d/hikari-stats"
 CONF_DIR = "/etc/hikari-stats"
 CONF_PATH = CONF_DIR + "/stats.conf"
+MENU_PATH = "/usr/share/luci/menu.d/luci-app-hikari-netstat.json"
+ACL_PATH = "/usr/share/rpcd/acl.d/luci-app-hikari-netstat.json"
+VIEW_PATH = "/www/luci-static/resources/view/hikari-netstat/status.js"
 
-INIT_SCRIPT = """#!/bin/sh /etc/rc.common
+INIT_SCRIPT = r"""#!/bin/sh /etc/rc.common
 # Hikari NetStat: collector statistik trafik Mihomo (Nikki/OpenClash). Config: /etc/hikari-stats/stats.conf
 USE_PROCD=1
 START=99
 STOP=10
 CONF=/etc/hikari-stats/stats.conf
 
+# Secret controller yang BENAR-BENAR dipakai core. Nikki/OpenClash bisa menimpa `secret` dari config profil
+# (mis. lewat Mixin Nikki), jadi dibaca dari config yang berjalan. Kosong bila tidak ada secret.
+detect_secret() {
+	local f s
+	for f in ${HIKARI_SECRET_FILES:-/etc/nikki/run/config.yaml /etc/openclash/config.yaml}; do
+		[ -r "$f" ] || continue
+		s="$(sed -n 's/^secret:[[:space:]]*//p' "$f" | head -n 1 | tr -d '\r')"
+		s="${s%\"}"; s="${s#\"}"; s="${s%\'}"; s="${s#\'}"
+		[ -n "$s" ] && { echo "$s"; return 0; }
+	done
+	return 0
+}
+
+# IP LAN router (alamat laporan bisa dibuka dari HP/PC lewat menu LuCI). Fallback 127.0.0.1.
+lan_ip() {
+	local ip
+	ip="$(uci -q get network.lan.ipaddr 2>/dev/null | head -n 1)"
+	ip="${ip%%/*}"
+	echo "${ip:-127.0.0.1}"
+}
+
 start_service() {
-	API="http://127.0.0.1:9090"; SECRET=""; LISTEN="127.0.0.1:9199"; WIFI=""
+	API="http://127.0.0.1:9090"; SECRET=""; LISTEN=""; WIFI=""
 	TZ_NAME="Asia/Jakarta"; INTERVAL="3s"; FLUSH="10m"; DATA="/etc/hikari-stats/stats.json"
 	[ -f "$CONF" ] && . "$CONF"
+	[ -n "$SECRET" ] || SECRET="$(detect_secret)"
+	[ -n "$LISTEN" ] || LISTEN="$(lan_ip):9199"
 	mkdir -p "$(dirname "$DATA")"
 	set -- -api "$API" -data "$DATA" -listen "$LISTEN" -tz "$TZ_NAME" -interval "$INTERVAL" -flush "$FLUSH"
 	[ -n "$WIFI" ] && set -- "$@" -wifi "$WIFI"
@@ -62,13 +89,16 @@ CONF_TEXT = """# Hikari NetStat di OpenWrt. Format shell: KEY="nilai". Setelah d
 # Alamat external-controller Mihomo (Nikki/OpenClash default 9090).
 API="http://127.0.0.1:9090"
 
-# Secret controller (baris `secret:` di config core). Kosongkan kalau tanpa secret.
+# Secret controller. KOSONG = otomatis dibaca dari config yang sedang berjalan (/etc/nikki/run/config.yaml atau
+# /etc/openclash/config.yaml). Isi manual hanya kalau deteksi otomatis tidak cocok. Catatan: Mixin Nikki menimpa secret
+# dari config profil, jadi `secret:` di config.yaml hasil generate belum tentu yang dipakai core.
 SECRET=""
 
-# Alamat halaman laporan. 127.0.0.1 = hanya dari router sendiri (akses dari HP/PC: ssh -L 9199:127.0.0.1:9199 root@router).
-# Port 9199 (bukan 9099 bawaan NetStat Android/Box) supaya tidak bentrok dengan NetStat di HP.
-# Halaman TIDAK punya login; 0.0.0.0 membukanya untuk seluruh LAN.
-LISTEN="127.0.0.1:9199"
+# Alamat halaman laporan. KOSONG = IP LAN router + port 9199 (mis. 192.168.3.1:9199), bisa dibuka dari HP/PC di LAN
+# dan dari menu LuCI Services > Hikari NetStat. Port 9199 (bukan 9099 bawaan NetStat Android/Box) supaya tidak bentrok.
+# Halaman TIDAK punya login: siapa pun di LAN bisa membukanya. Mau tertutup? LISTEN="127.0.0.1:9199"
+# (akses lewat: ssh -L 9199:127.0.0.1:9199 root@router; menu LuCI tidak bisa menampilkannya).
+LISTEN=""
 
 # CIDR sumber yang dihitung WiFi. Di router semua client LAN berIP 192.168.x.x, jadi pemisahan WiFi vs Data
 # tidak bermakna; fokus ke total harian/mingguan/bulanan, group, dan jalur keluar.
@@ -84,13 +114,87 @@ FLUSH="10m"
 DATA="/etc/hikari-stats/stats.json"
 """
 
+# Menu LuCI (Services > Hikari NetStat): halaman view yang menanam laporan NetStat.
+MENU_JSON = """{
+	"admin/services/hikari-netstat": {
+		"title": "Hikari NetStat",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "hikari-netstat/status"
+		},
+		"depends": {
+			"acl": [ "luci-app-hikari-netstat" ]
+		}
+	}
+}
+"""
+
+ACL_JSON = """{
+	"luci-app-hikari-netstat": {
+		"description": "Grant access to Hikari NetStat",
+		"read": {
+			"file": {
+				"/etc/hikari-stats/stats.conf": [ "read" ]
+			}
+		}
+	}
+}
+"""
+
+VIEW_JS = r"""'use strict';
+'require view';
+'require fs';
+
+/* Hikari NetStat: halaman laporan di dalam LuCI (Services > Hikari NetStat). */
+return view.extend({
+	load: function() {
+		return L.resolveDefault(fs.read('/etc/hikari-stats/stats.conf'), '');
+	},
+
+	render: function(conf) {
+		conf = conf || '';
+		var m = /^LISTEN="?[^"\n]*:(\d+)"?\s*$/m.exec(conf);
+		var port = m ? m[1] : '9199';
+		var loopback = /^LISTEN="?(127\.|localhost|\[::1\])/m.test(conf);
+		var url = 'http://' + location.hostname + ':' + port + '/';
+		var link = E('a', { href: url, target: '_blank', rel: 'noopener' }, url);
+		var nodes = [];
+
+		if (loopback)
+			nodes.push(E('div', { 'class': 'alert-message warning' }, [
+				_('LISTEN di stats.conf masih loopback (127.0.0.1), jadi tidak bisa dibuka dari browser. Kosongkan nilainya (LISTEN="") lalu jalankan: /etc/init.d/hikari-stats restart')
+			]));
+
+		if (location.protocol === 'https:')
+			nodes.push(E('div', { 'class': 'alert-message warning' }, [
+				_('LuCI dibuka lewat HTTPS, sedangkan NetStat hanya HTTP, jadi browser memblokir tampilan tertanam. Buka di tab baru: '), link
+			]));
+		else
+			nodes.push(E('iframe', {
+				src: url,
+				style: 'width:100%;height:calc(100vh - 230px);min-height:520px;border:0;border-radius:6px;background:#0b0b14'
+			}));
+
+		nodes.push(E('p', { 'class': 'cbi-section-descr' }, [ _('Buka di tab baru: '), link ]));
+		return E('div', {}, nodes);
+	},
+
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
+});
+"""
+
 POSTINST = """#!/bin/sh
 [ -n "$IPKG_INSTROOT" ] && exit 0
+rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null
+/etc/init.d/rpcd reload >/dev/null 2>&1
 /etc/init.d/hikari-stats enable
 /etc/init.d/hikari-stats stop >/dev/null 2>&1
 /etc/init.d/hikari-stats start
-echo "hikari-netstat jalan. Laporan ada di ROUTER (127.0.0.1:9199 di router). Dari HP/PC: ssh -L 9199:127.0.0.1:9199 root@router, lalu buka http://127.0.0.1:9199/"
-echo "Isi SECRET di /etc/hikari-stats/stats.conf kalau controller pakai secret, lalu: /etc/init.d/hikari-stats restart"
+echo "hikari-netstat jalan. Buka lewat LuCI: Services > Hikari NetStat (muat ulang halaman LuCI), atau http://<IP-router>:9199/"
+echo "Secret controller dibaca otomatis dari config Nikki/OpenClash yang berjalan (isi SECRET di /etc/hikari-stats/stats.conf hanya bila perlu)."
 exit 0
 """
 
@@ -98,6 +202,7 @@ PRERM = """#!/bin/sh
 [ -n "$IPKG_INSTROOT" ] && exit 0
 /etc/init.d/hikari-stats stop 2>/dev/null
 /etc/init.d/hikari-stats disable 2>/dev/null
+rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null
 exit 0
 """
 
@@ -108,8 +213,15 @@ def build_data(binary_path, mtime):
         binary = f.read()
     init = INIT_SCRIPT.encode("utf-8")
     conf = CONF_TEXT.encode("utf-8")
-    total = len(binary) + len(init) + len(conf)
-    dirs = ["usr", "usr/bin", "etc", "etc/init.d", "etc/hikari-stats"]
+    luci = [
+        (MENU_PATH, MENU_JSON.encode("utf-8")),
+        (ACL_PATH, ACL_JSON.encode("utf-8")),
+        (VIEW_PATH, VIEW_JS.encode("utf-8")),
+    ]
+    total = len(binary) + len(init) + len(conf) + sum(len(d) for _, d in luci)
+    dirs = ["usr", "usr/bin", "usr/share", "usr/share/luci", "usr/share/luci/menu.d", "usr/share/rpcd", "usr/share/rpcd/acl.d",
+            "etc", "etc/init.d", "etc/hikari-stats", "www", "www/luci-static", "www/luci-static/resources",
+            "www/luci-static/resources/view", "www/luci-static/resources/view/hikari-netstat"]
 
     def members(tar):
         for d in dirs:
@@ -117,6 +229,8 @@ def build_data(binary_path, mtime):
         bi._add_bytes(tar, "./" + BIN_PATH.lstrip("/"), binary, 0o755, mtime)
         bi._add_bytes(tar, "./" + INIT_PATH.lstrip("/"), init, 0o755, mtime)
         bi._add_bytes(tar, "./" + CONF_PATH.lstrip("/"), conf, 0o600, mtime)
+        for path, data in luci:
+            bi._add_bytes(tar, "./" + path.lstrip("/"), data, 0o644, mtime)
 
     return bi._tgz(members, mtime), total
 
