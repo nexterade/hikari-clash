@@ -8,7 +8,7 @@ Uji **banyak domain/IP sekaligus** pada node yang kamu paste: SNI, Host, Address
 
 1. `1 → 1` **Convert URI ➜ Clash**, paste URI (vless/vmess/trojan) → muncul **Preview**.
 2. Pilih aksi **`[U]` Uji bug / custom**.
-3. **Yang mau diuji**: SNI, Host, Address (default), Port, Path, ALPN, Fingerprint, Phantom — boleh beberapa. Atau **`L` = Lazy**: isi bug saja, script mencoba semua metode otomatis (lihat [Mode Lazy](#mode-lazy-otomatis-coba-semua-metode)). Tiap field dites **terpisah** (satu field diganti per varian, sisanya tetap seperti node asli).
+3. **Yang mau diuji**: SNI, Host, Address (default), Port, Path, ALPN, Fingerprint, Phantom — boleh beberapa. Atau **`L` = Lazy Fast** / **`F` = Lazy Full**: isi bug saja, script mencoba metode otomatis (lihat [Mode Lazy](#mode-lazy-otomatis-coba-semua-metode)). Tiap field dites **terpisah** (satu field diganti per varian, sisanya tetap seperti node asli).
 4. **Kandidat**: paste banyak sekaligus (satu per baris / spasi / koma). `@file.txt` memuat dari file. URL (`https://a.b.com/x`) dan `host:port` dirapikan otomatis; token tidak valid dilewati + dilaporkan.
 5. **Mode tes** (boleh lebih dari satu, mis. `1,2`): varian harus lolos **semua** mode yang dipilih, berurutan dari yang termurah (yang sudah gagal tidak ikut mode berikutnya).
 6. Script menguji → tampil hasil per field → opsional **uji gabungan terbaik** (SNI tercepat + Host tercepat + Address tercepat dipasang sekaligus dalam 1 node).
@@ -42,6 +42,22 @@ Boleh pilih beberapa (`1,2`) lalu tetap menempel kandidat manual di bawahnya; ke
 
 Nomor di luar daftar atau input asal ditolak dan ditanya ulang. Kalau `hasil/sniffer/` kosong, daftar tidak ditampilkan. Kandidat dari sniffer bukan jaminan bisa dipakai — tetap diuji seperti kandidat lain.
 
+## Daftar bug yang lolos
+
+Setelah hasil per node, terminal menampilkan **Bug yang lolos**: tiap bug (domain, atau `host/path` untuk bug berpath) yang lolos, **nama lengkap tanpa dipotong**, tercepat dulu, dengan metode, port, jumlah varian, dan waktu tercepatnya. IP edge yang lolos dan nilai field (mode non-Lazy) dicantumkan terpisah. Isi yang sama ada di `report.md` (bagian Hasil Uji).
+
+```text
+Bug yang lolos
+  magadir
+    ✓ instagram.com
+        bug-sni, host-bug · port 443 · 3 varian · tercepat 120ms
+    IP edge yang lolos
+    ✓ 104.18.43.252
+        ip-edge · port 443 · 1 varian · tercepat 95ms
+```
+
+Nama node, address, host, SNI, dan path di tampilan hasil juga tidak lagi dipotong dengan `...`.
+
 ## Uji dihentikan di tengah (Ctrl+C)
 
 Ctrl+C saat uji berjalan **tidak membuang hasil**. Varian yang sudah selesai diuji tetap diproses seperti biasa (tampilan hasil, `bug-ok.yaml`, `report.md`, profil operator, dan menu "Pakai varian yang lolos"). Misalnya 100 varian dihentikan di 60: 60 itu dilaporkan, 40 sisanya **tidak dihitung gagal** dan tidak ikut laporan atau profil.
@@ -53,7 +69,7 @@ Ctrl+C saat uji berjalan **tidak membuang hasil**. Varian yang sudah selesai diu
 
 ## Kenapa jumlah varian Lazy bisa puluhan ribu
 
-Tiga metode berbasis IP (`ip-bug-sni`, `wildcard-ip`, `http-wildcard-ip`) memasangkan **setiap bug dengan setiap IP edge**. Contoh: 50 bug × 79 IP ≈ 3.950 varian per metode, jadi ±12.700 per node, dan 8 node ≈ 100 ribu. Itu hitungan yang benar, bukan salah hitung. Cara menguranginya: pilih node lebih sedikit, buang host dan IP yang tidak relevan dari `.md` sniffer (IP edge hanya berguna kalau satu CDN dengan server), atau lewati IP edge tambahan. Script menampilkan peringatan dan penyebabnya kalau jumlahnya lebih dari 400.
+Tiga metode berbasis IP (`ip-bug-sni`, `wildcard-ip`, `http-wildcard-ip`) memasangkan **setiap bug dengan setiap IP edge**. Contoh: 50 bug × 79 IP ≈ 3.950 varian per metode, jadi ±12.700 per node, dan 8 node ≈ 100 ribu. Itu hitungan yang benar, bukan salah hitung. Cara menguranginya: pakai **Lazy Fast** (`L`), pilih node lebih sedikit, buang host dan IP yang tidak relevan dari `.md` sniffer (IP edge hanya berguna kalau satu CDN dengan server), atau lewati IP edge tambahan. Script menampilkan peringatan dan penyebabnya kalau jumlahnya lebih dari 400.
 
 ## Mode tes
 
@@ -74,7 +90,16 @@ Penting: matikan Box/Nikki/VPN saat menguji. Kalau hampir semua TCP connect ≤ 
 
 ## Mode Lazy (otomatis coba semua metode)
 
-Di menu **Yang mau diuji** pilih **`L`**. Kamu cukup mengisi **bug** (domain), **IP edge tambahan** (opsional) dan **port** (Enter = `443,80`); script menyusun semua kombinasi address + port + host + SNI, mengujinya, lalu menunjukkan **metode mana yang cocok** untuk node itu.
+Di menu **Yang mau diuji** ada dua versi:
+
+| Pilihan | Isi | Kapan |
+|---|---|---|
+| **`L` Lazy Fast** | metode utama; **tanpa** metode yang memasangkan bug dengan IP edge | pemindaian cepat, ratusan varian per node |
+| **`F` Lazy Full** | **semua** metode di tabel bawah | menyisir menyeluruh; bisa puluhan ribu varian |
+
+Fast membuang `host-ip`, `sni-ip`, `ip-bug-sni`, `wildcard-ip` dan padanan `http-`-nya (`http-host-ip`, `http-wildcard-ip`). Tiga di antaranya (`ip-bug-sni`, `wildcard-ip`, `http-wildcard-ip`) memasangkan setiap bug dengan setiap IP edge, sumber utama ledakan jumlah varian. Metode lain, termasuk `ip-edge` dan metode bug berpath, tetap ada di Fast. Mode yang dipakai tercatat di `report.md`.
+
+Kamu cukup mengisi **bug** (domain), **IP edge tambahan** (opsional) dan **port** (Enter = `443,80`); script menyusun semua kombinasi address + port + host + SNI, mengujinya, lalu menunjukkan **metode mana yang cocok** untuk node itu.
 
 Simbol: **S** = domain server, **B** = bug, **IP** = IP edge CDN, **W** = `<bug>.<server>` (wildcard).
 

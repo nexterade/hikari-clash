@@ -554,6 +554,11 @@ LAZY_PATH_METHODS = (
 LAZY_PATH_PLAIN_LABEL = {("B", "S"): "http-path-bug-addr", ("S", "B"): "http-path-host-bug"}
 LAZY_ORDER = ([m[0] for m in LAZY_METHODS] + list(LAZY_PLAIN_LABEL.values()) + [m[0] for m in LAZY_PATH_METHODS]
               + list(LAZY_PATH_PLAIN_LABEL.values()))
+# Mode Lazy: "full" = semua metode; "fast" = tanpa metode yang memakai IP edge sebagai pasangan bug/host/SNI
+# (host-ip, sni-ip, ip-bug-sni, wildcard-ip + padanan http-). ip-bug-sni, wildcard-ip, dan http-wildcard-ip
+# memasangkan SETIAP bug dengan SETIAP IP edge, sumber ribuan varian per node.
+LAZY_FULL_ONLY = frozenset({"host-ip", "sni-ip", "ip-bug-sni", "wildcard-ip", "http-host-ip", "http-wildcard-ip"})
+LAZY_MODE_LABEL = {"fast": "Fast (metode utama, tanpa pasangan bug × IP edge)", "full": "Full (semua metode)"}
 LAZY_PLAIN_PORTS = (80, 8080, 8880, 2052, 2082, 2086, 2095)     # port HTTP; port lain dianggap TLS
 DEFAULT_LAZY_PORTS = (443, 80)
 LAZY_MAX_IPS = 2        # IP edge yang di-resolve otomatis dari domain server (di luar IP node & IP tambahan)
@@ -663,16 +668,18 @@ def _lazy_sig(q):
 def build_lazy_variants(nodes, bugs, ports=None, extra_ips=(), opts=None, include_base=True):
     """Mode Lazy: untuk tiap node buat varian dari SEMUA metode (LAZY_METHODS x port x bug x IP edge).
     bugs: list domain bug; ports: default (443, 80); extra_ips: IP edge tambahan; opts['dns_servers'] dipakai untuk
-    me-resolve IP edge. Return (variants, skipped) seperti build_variants (field 'lazy')."""
+    me-resolve IP edge. opts['lazy_mode'] = 'full' (default, semua metode) atau 'fast' (tanpa LAZY_FULL_ONLY).
+    Return (variants, skipped) seperti build_variants (field 'lazy')."""
     set_dns_servers((opts or {}).get("dns_servers"))
+    skip = LAZY_FULL_ONLY if (opts or {}).get("lazy_mode") == "fast" else frozenset()
     try:
         return _build_lazy(nodes, list(bugs or []), [int(p) for p in (ports or DEFAULT_LAZY_PORTS)],
-                           list(extra_ips or []), include_base)
+                           list(extra_ips or []), include_base, skip)
     finally:
         set_dns_servers(None)
 
 
-def _build_lazy(nodes, bugs, ports, extra_ips, include_base):
+def _build_lazy(nodes, bugs, ports, extra_ips, include_base, skip=frozenset()):
     variants, skipped, vid = [], [], 0
     for bi, node in enumerate(nodes):
         base_name = str(node.get("name") or f"node{bi + 1}")
@@ -724,6 +731,8 @@ def _build_lazy(nodes, bugs, ports, extra_ips, include_base):
             combos = ([(m[0], m[1], m[2], m[3]) for m in LAZY_METHODS] if tls
                       else [(LAZY_PLAIN_LABEL[p], p[0], p[1], None) for p in plain_pairs])
             for label, a, h, s_ in combos:
+                if label in skip:
+                    continue
                 syms = [x for x in (a, h, s_) if x]
                 if ("B" in syms or "W" in syms) and not domains:
                     continue
@@ -1745,6 +1754,72 @@ def _table(head, rows):
 MD_ROW_LIMIT = 40
 
 
+def passing_bugs(variants):
+    """Bug/IP edge/nilai field yang lolos, per node asli (nama lengkap, tidak dipotong).
+    Return [{'base', 'name', 'bugs': [{'bug','methods','ports','n','best'}], 'ips': [{'ip',...}],
+             'fields': [{'kind','text','best'}]}] urut index node; node tanpa yang lolos tidak disertakan."""
+    names = {}
+    for v in variants:
+        names.setdefault(v["base"], v["base_name"])
+    out = []
+    for bi in sorted(names):
+        bugs, ips, flds = {}, {}, []
+        for v in variants:
+            if v["base"] != bi or v["kind"] == "base" or not v["ok"]:
+                continue
+            if v["kind"] == "lazy":
+                lz = v["fields"]["lazy"]
+                for key, bucket, name in ((lz.get("bug"), bugs, "bug"), (lz.get("ip"), ips, "ip")):
+                    if not key:
+                        continue
+                    e = bucket.setdefault(key, {name: key, "methods": [], "ports": [], "n": 0, "best": None})
+                    if lz["method"] not in e["methods"]:
+                        e["methods"].append(lz["method"])
+                    if lz["port"] not in e["ports"]:
+                        e["ports"].append(lz["port"])
+                    e["n"] += 1
+                    if v["ms"] and (e["best"] is None or v["ms"] < e["best"]):
+                        e["best"] = v["ms"]
+            else:
+                flds.append({"kind": v["kind"], "text": describe_fields(v), "best": v["ms"]})
+        b_list = sorted(bugs.values(), key=lambda e: (e["best"] or 10 ** 9, e["bug"]))
+        i_list = sorted(ips.values(), key=lambda e: (e["best"] or 10 ** 9, e["ip"]))
+        flds.sort(key=lambda e: (e["best"] or 10 ** 9, e["text"]))
+        if b_list or i_list or flds:
+            out.append({"base": bi, "name": names[bi], "bugs": b_list, "ips": i_list, "fields": flds})
+    return out
+
+
+def passing_bugs_lines(variants):
+    """passing_bugs() sebagai baris tampil [(jenis, teks)]; jenis: node | item | detail | head. Tanpa pemotongan."""
+    def det(e):
+        parts = [", ".join(e["methods"]), "port " + ", ".join(map(str, e["ports"])), f"{e['n']} varian"]
+        if e["best"]:
+            parts.append(f"tercepat {e['best']}ms")
+        return " · ".join(parts)
+
+    lines = []
+    for g in passing_bugs(variants):
+        lines.append(("node", g["name"]))
+        for e in g["bugs"]:
+            lines += [("item", e["bug"]), ("detail", det(e))]
+        if g["ips"]:
+            lines.append(("head", "IP edge yang lolos"))
+            for e in g["ips"]:
+                lines += [("item", e["ip"]), ("detail", det(e))]
+        if g["fields"]:
+            lines.append(("head", "Nilai field yang lolos"))
+            for e in g["fields"]:
+                lines.append(("item", e["text"] + (f"  {e['best']}ms" if e["best"] else "")))
+    return lines
+
+
+def passing_bugs_text(variants):
+    """Teks polos daftar bug lolos (dipakai laporan; isinya sama dengan tampilan terminal)."""
+    pre = {"node": "  ", "item": "    ✓ ", "detail": "        ", "head": "    "}
+    return [pre[k] + t for k, t in passing_bugs_lines(variants)]
+
+
 def result_text(variants, limit=12, lazy_limit=5):
     """Hasil uji sebagai teks polos, sama dengan tampilan terminal (tanpa warna): per node config asli, jumlah lolos
     per field, varian tercepat, dan tabel per metode untuk Lazy."""
@@ -1792,6 +1867,9 @@ def result_text(variants, limit=12, lazy_limit=5):
                 out.append(f"      ... +{len(good) - limit} lainnya (lihat bug-ok.yaml)")
     n_ok = len(passing(variants))
     n_tested = sum(1 for v in variants if v["kind"] != "base")
+    pb = passing_bugs_text(variants)
+    if pb:
+        out += ["", "  Bug yang lolos:"] + pb
     out += ["", f"  {n_ok} varian lolos dari {n_tested} diuji"]
     if any(v["kind"] == "base" and not v["ok"] for v in variants) and n_ok == 0:
         out.append("  Config asli juga gagal — server/UUID mungkin mati atau jaringan ini memblokirnya; varian ikut gagal karena itu.")
@@ -1808,6 +1886,8 @@ def report_markdown(variants, modes, skipped=(), meta=None, recs=None, changes=N
     L.append(f"- **Mode:** {' + '.join(MODE_LABEL[m] for m in MODES if m in modes)}")
     if meta.get("test_url") and any(m in modes for m in ("mihomo", "v2ray")):
         L.append(f"- **URL tes:** {meta['test_url']}")
+    if meta.get("lazy_mode"):
+        L.append(f"- **Mode Lazy:** {LAZY_MODE_LABEL.get(meta['lazy_mode'], meta['lazy_mode'])}")
     if meta.get("interrupted"):
         it = meta["interrupted"]
         L.append(f"- **Uji dihentikan (hasil sementara):** {it.get('done', 0)} dari {it.get('total', 0)} varian sempat diuji; "

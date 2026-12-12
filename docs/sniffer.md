@@ -39,7 +39,7 @@ Sniffer Mihomo hanya melihat **host** (SNI / header Host); **path tidak pernah t
 Tanpa config: atur **proxy HTTP** aplikasi/perangkat ke alamat penangkap (menerima `CONNECT` maupun URL absolut), atau `python3 httpcatch.py --port 7893 --log sesi.jsonl --report sesi.md`.
 
 **Batasan (jujur)**
-- **Path HTTPS tidak terlihat.** Isinya terenkripsi dan penangkap sengaja **tidak** melakukan MITM (tanpa sertifikat palsu). Untuk HTTPS yang tercatat hanya host:port dan SNI.
+- **Path HTTPS tidak terlihat.** Isinya terenkripsi dan penangkap sengaja **tidak** melakukan MITM (tanpa sertifikat palsu). Untuk HTTPS yang tercatat hanya host:port dan SNI. Ini juga alasan path HTTPS tidak berguna sebagai bug: operator pun tidak bisa melihatnya, jadi yang bisa dipakai operator untuk membedakan trafik gratis hanyalah IP, SNI, dan (untuk HTTP polos) Host/path. Path HTTPS tetap muncul tidak langsung lewat `Location` redirect dari HTTP polos (mis. `302 → https://xlsmart.co.id/id`), yang masuk ke **Kandidat bug berpath**.
 - **Loop trafik:** penangkap berjalan di Termux dan menyambung keluar sebagai trafik biasa. Kalau Box mencegat Termux juga, koneksinya masuk penangkap lagi (loop). **Kecualikan paket Termux di Box** (`proxy_mode` blacklist). Menyambung ke dirinya sendiri ditolak (508), tetapi loop lewat Box tidak bisa dideteksi dari dalam.
 - **Penangkap harus jalan lebih dulu.** Bila group `🪤 HTTP Catcher` memilih `🪤 Catcher` padahal penangkap mati, trafik HTTP polos gagal; pilih `DIRECT` di dashboard.
 - Parsing berhenti (byte tetap diteruskan) untuk badan *chunked*, WebSocket/Upgrade, dan badan tanpa `Content-Length`. Path di Host/SNI non-standar (domain fronting) dicatat apa adanya dari header Host.

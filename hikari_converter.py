@@ -1438,12 +1438,15 @@ def _bug_pick_fields():
     print(); section("Yang mau diuji")
     for i, (_, label, hint) in enumerate(BUG_FIELD_MENU, 1):
         print(f"  {C.CYAN}[{i}]{C.RESET} {label:<12} {C.DIM}{hint}{C.RESET}")
-    print(f"  {C.CYAN}[L]{C.RESET} {'Lazy':<12} {C.DIM}otomatis: coba semua metode address/port/host/SNI dari bug{C.RESET}")
+    print(f"  {C.CYAN}[L]{C.RESET} {'Lazy Fast':<12} {C.DIM}otomatis: metode utama dari bug (tanpa pasangan bug × IP edge) — cepat{C.RESET}")
+    print(f"  {C.CYAN}[F]{C.RESET} {'Lazy Full':<12} {C.DIM}otomatis: semua metode (bisa puluhan ribu varian){C.RESET}")
     print(sep(50))
     while True:
-        raw = ask(f"{C.YELLOW}Pilih (mis. 1,2,3 — Enter = SNI+Host+Address, L = Lazy, 0 = batal) ❯{C.RESET} ").strip() or "1,2,3"
-        if raw.lower() in ("l", "lazy"):
+        raw = ask(f"{C.YELLOW}Pilih (mis. 1,2,3 — Enter = SNI+Host+Address, L = Lazy Fast, F = Lazy Full, 0 = batal) ❯{C.RESET} ").strip() or "1,2,3"
+        if raw.lower() in ("l", "lazy", "fast"):
             return ["lazy"]
+        if raw.lower() in ("f", "full"):
+            return ["lazy", "full"]
         if raw.lower() in ("0", "batal"):
             return None
         try:
@@ -1794,17 +1797,34 @@ def _bug_show_lazy(bt, rows, limit=5):
     for v in good[:limit]:
         lz = v["fields"]["lazy"]
         print(f"      {C.GREEN}✓{C.RESET} {lz['method']} · port {lz['port']} {C.DIM}{(str(v['ms']) + 'ms') if v['ms'] else ''}{C.RESET}")
-        print(f"        {C.DIM}address {truncate(lz['addr'], 30)}{C.RESET}")
-        print(f"        {C.DIM}host    {truncate(lz['host'] or '-', 30)}{C.RESET}")
-        print(f"        {C.DIM}sni     {truncate(lz['sni'] or '-', 30)}{C.RESET}")
+        print(f"        {C.DIM}address {lz['addr']}{C.RESET}")
+        print(f"        {C.DIM}host    {lz['host'] or '-'}{C.RESET}")
+        print(f"        {C.DIM}sni     {lz['sni'] or '-'}{C.RESET}")
         if lz.get("path"):
-            print(f"        {C.DIM}path    {truncate(lz['path'], 30)}{C.RESET}")
+            print(f"        {C.DIM}path    {lz['path']}{C.RESET}")
     if len(good) > limit:
         print(f"      {C.DIM}... +{len(good) - limit} lainnya (lihat file hasil){C.RESET}")
     print(f"      {C.DIM}per metode (S=server B=bug IP=IP edge W=bug.server):{C.RESET}")
     for r in bt.lazy_summary(rows):
         mark = f"{C.GREEN}✓{C.RESET}" if r["ok"] else f"{C.RED}✗{C.RESET}"
         print(f"      {mark} {r['method']:<18} {C.DIM}{r['ok']}/{r['tested']}{C.RESET}")
+
+
+def _bug_show_passing_bugs(bt, variants):
+    """Daftar bug (dan IP edge) yang lolos per node, nama LENGKAP (tidak dipotong), tercepat dulu."""
+    lines = bt.passing_bugs_lines(variants)
+    if not lines:
+        return
+    print(); section("Bug yang lolos")
+    for kind, text in lines:
+        if kind == "node":
+            print(f"  {C.BOLD}{text}{C.RESET}")
+        elif kind == "item":
+            print(f"    {C.GREEN}✓{C.RESET} {text}")
+        elif kind == "detail":
+            print(f"        {C.DIM}{text}{C.RESET}")
+        else:
+            print(f"    {C.DIM}{text}{C.RESET}")
 
 
 def _bug_show_results(bt, variants, modes, limit=12):
@@ -1814,7 +1834,7 @@ def _bug_show_results(bt, variants, modes, limit=12):
         names.setdefault(v["base"], v["base_name"])
     for bi in sorted(names):
         base = next((v for v in variants if v["base"] == bi and v["kind"] == "base"), None)
-        print(f"  {C.BOLD}{truncate(names[bi], 40)}{C.RESET}")
+        print(f"  {C.BOLD}{names[bi]}{C.RESET}")
         if base:
             if base["ok"]:
                 print(f"    config asli : {C.GREEN}✓ OK{C.RESET} {C.DIM}{base['ms'] or ''}{'ms' if base['ms'] else ''}{C.RESET}")
@@ -1832,9 +1852,10 @@ def _bug_show_results(bt, variants, modes, limit=12):
             col = C.GREEN if good else C.RED
             print(f"    {label:<11} : {col}{len(good)}/{len(rows)} lolos{C.RESET}")
             for v in good[:limit]:
-                print(f"      {C.GREEN}✓{C.RESET} {truncate(bt.describe_fields(v), 34):<34} {C.DIM}{(str(v['ms']) + 'ms') if v['ms'] else '':>7}{C.RESET}")
+                print(f"      {C.GREEN}✓{C.RESET} {bt.describe_fields(v)} {C.DIM}{(str(v['ms']) + 'ms') if v['ms'] else ''}{C.RESET}")
             if len(good) > limit:
                 print(f"      {C.DIM}... +{len(good) - limit} lainnya (lihat file hasil){C.RESET}")
+    _bug_show_passing_bugs(bt, variants)
     total_ok = len(bt.passing(variants))
     n_tested = sum(1 for v in variants if v["kind"] != "base")
     print(f"\n  {C.GREEN}{total_ok} varian lolos{C.RESET} dari {n_tested} diuji")
@@ -1885,7 +1906,8 @@ def feature_bugtest(nodes):
     fields = _bug_pick_fields()
     if fields is None:
         time.sleep(1.2); return None
-    lazy = fields == ["lazy"]
+    lazy = fields[0] == "lazy"
+    lazy_mode = "full" if "full" in fields else "fast"
     lz = cands = None
     if lazy:
         lz = _bug_collect_lazy(bt, profile)
@@ -1901,7 +1923,8 @@ def feature_bugtest(nodes):
     modes, opts = chosen
 
     if lazy:
-        print(f"\n  {C.DIM}Menyusun metode (me-resolve IP edge dari domain server)...{C.RESET}")
+        print(f"\n  {C.DIM}Lazy {bt.LAZY_MODE_LABEL[lazy_mode]}. Menyusun metode (me-resolve IP edge dari domain server)...{C.RESET}")
+        opts["lazy_mode"] = lazy_mode
         variants, skipped = bt.build_lazy_variants(tested, lz["bugs"], lz["ports"], lz["ips"], opts)
     else:
         variants, skipped = bt.build_variants(tested, cands)
@@ -1917,7 +1940,10 @@ def feature_bugtest(nodes):
         if lazy:
             print(f"  {C.DIM}Biasanya karena perkalian {len(lz['bugs'])} bug × IP edge (tambahan + hasil resolve) × "
                   f"{len(lz['ports'])} port di metode berbasis IP, dihitung untuk tiap node.{C.RESET}")
-            print(f"  {C.DIM}Kurangi: pilih node lebih sedikit, buang host/IP tak relevan dari file .md sniffer, atau lewati IP edge.{C.RESET}")
+            hint = ("Kurangi: pilih node lebih sedikit atau buang host/IP tak relevan dari file .md sniffer."
+                    if lazy_mode == "fast" else
+                    "Kurangi: pakai Lazy Fast ([L]), pilih node lebih sedikit, buang host/IP dari .md sniffer, atau lewati IP edge.")
+            print(f"  {C.DIM}{hint}{C.RESET}")
         print(f"  {C.DIM}Ctrl+C kapan saja: varian yang sudah lolos tetap dihasilkan (hasil sementara).{C.RESET}")
     if not ask_yn(f"{C.YELLOW}Mulai? (Y/n) ❯{C.RESET} ", default=True):
         return None
@@ -1964,7 +1990,8 @@ def feature_bugtest(nodes):
     out_dir = os.path.join(BUGTEST_DIR, time.strftime("%d%m%Y_%H%M%S"))
     try:
         files = bt.write_outputs(variants, modes, out_dir, lambda ns: dump_yaml({"proxies": ns}), skipped,
-                                 {"when": when, "test_url": bt.DEFAULT_TEST_URL, "interrupted": interrupt_meta},
+                                 {"when": when, "test_url": bt.DEFAULT_TEST_URL, "interrupted": interrupt_meta,
+                                  "lazy_mode": lazy_mode if lazy else None},
                                  recs=recs, changes=changes,
                                  operator=operator)
         uris = []                                   # link vless/vmess/trojan untuk klien v2ray (v2rayNG, NekoBox, dst.)

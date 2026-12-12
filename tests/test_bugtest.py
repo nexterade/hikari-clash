@@ -824,8 +824,8 @@ class MenuFlow(unittest.TestCase):
         self.run_flow(h.feature_convert_to_clash, inputs)
         self.assertEqual(len(self.active_names()), 4)
 
-    def test_lazy_flow_end_to_end(self):
-        """[U] -> L (Lazy) -> bug -> TCP: metode yang cocok tampil per metode & tersimpan di file hasil."""
+    def test_lazy_fast_flow_skips_ip_pairing_methods(self):
+        """[U] -> L (Lazy Fast): metode pasangan IP (http-host-ip, http-wildcard-ip) tidak dicoba; bug yang lolos terdaftar utuh."""
         srv = WsServer(good_host={"localhost"})
         self.addCleanup(srv.close)
         for name, val in (("_resolve", lambda host, port=0: "127.0.0.1"), ("LAZY_PLAIN_PORTS", (srv.port,))):
@@ -835,7 +835,28 @@ class MenuFlow(unittest.TestCase):
                f"?security=none&type=ws&host=localhost&path=%2Fws#LAZY")
         inputs = [uri, "", "u", "xl", "l", "bug.example", "", "", str(srv.port), "1", "", "", "", "3", "b"]
         out = self.run_flow(h.feature_convert_to_clash, inputs)
+        self.assertIn("Lazy Fast", out)
+        self.assertIn("✓ http-direct", out)
+        self.assertNotIn("http-host-ip", out)
+        self.assertNotIn("http-wildcard-ip", out)
+        self.assertIn("Bug yang lolos", out)
+        self.assertIn("bug.example", out.split("Bug yang lolos", 1)[1])
+        with open(os.path.join(self.bug_dir(), "report.md"), encoding="utf-8") as f:
+            self.assertIn("**Mode Lazy:** Fast", f.read())
+
+    def test_lazy_flow_end_to_end(self):
+        """[U] -> L (Lazy) -> bug -> TCP: metode yang cocok tampil per metode & tersimpan di file hasil."""
+        srv = WsServer(good_host={"localhost"})
+        self.addCleanup(srv.close)
+        for name, val in (("_resolve", lambda host, port=0: "127.0.0.1"), ("LAZY_PLAIN_PORTS", (srv.port,))):
+            self.addCleanup(setattr, b, name, getattr(b, name))
+            setattr(b, name, val)
+        uri = (f"vless://11111111-2222-3333-4444-555555555555@127.0.0.1:{srv.port}"
+               f"?security=none&type=ws&host=localhost&path=%2Fws#LAZY")
+        inputs = [uri, "", "u", "xl", "f", "bug.example", "", "", str(srv.port), "1", "", "", "", "3", "b"]
+        out = self.run_flow(h.feature_convert_to_clash, inputs)
         self.assertIn("Lazy", out)
+        self.assertIn("Lazy Full", out)
         self.assertIn("2/6 lolos", out)                                  # http-direct + http-bug-addr
         self.assertIn("per metode", out)
         self.assertIn("✓ http-direct", out)

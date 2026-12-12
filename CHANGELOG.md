@@ -3,6 +3,16 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.20.0] - 2026-12-12
+
+### Ditambahkan
+- Mode Lazy punya dua versi: **`L` Lazy Fast** (metode utama; tanpa `host-ip`, `sni-ip`, `ip-bug-sni`, `wildcard-ip` dan padanan `http-`-nya, yaitu metode yang memasangkan bug dengan IP edge) dan **`F` Lazy Full** (semua metode, seperti sebelumnya). Contoh 50 bug × 79 IP: Full ±12.700 varian per node, Fast kurang dari 1.000. Mode tercatat di `report.md`.
+- Terminal dan `report.md` menampilkan daftar **Bug yang lolos** per node (bug, IP edge, nilai field) dengan nama lengkap, tercepat dulu, beserta metode, port, jumlah varian, dan waktu tercepat.
+
+### Diubah
+- Pilihan `L` di menu Uji Bug kini berarti Lazy **Fast** (sebelumnya semua metode); gunakan `F` untuk perilaku lama.
+- Tampilan hasil Uji Bug tidak lagi memotong nama dengan `...` (nama node, address, host, SNI, path, dan nilai field).
+
 ## [0.19.0] - 2026-12-12
 
 ### Diubah
