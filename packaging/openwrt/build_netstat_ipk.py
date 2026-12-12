@@ -86,8 +86,9 @@ DATA="/etc/hikari-stats/stats.json"
 POSTINST = """#!/bin/sh
 [ -n "$IPKG_INSTROOT" ] && exit 0
 /etc/init.d/hikari-stats enable
-/etc/init.d/hikari-stats restart
-echo "hikari-netstat jalan. Laporan: http://127.0.0.1:9099/ (dari router) atau ssh -L 9099:127.0.0.1:9099 root@router"
+/etc/init.d/hikari-stats stop >/dev/null 2>&1
+/etc/init.d/hikari-stats start
+echo "hikari-netstat jalan. Laporan ada di ROUTER (127.0.0.1:9099 di router). Dari HP/PC: ssh -L 9199:127.0.0.1:9099 root@router, lalu buka http://127.0.0.1:9199/"
 echo "Isi SECRET di /etc/hikari-stats/stats.conf kalau controller pakai secret, lalu: /etc/init.d/hikari-stats restart"
 exit 0
 """

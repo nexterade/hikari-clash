@@ -3,6 +3,12 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.20.1] - 2026-12-12
+
+### Diperbaiki
+- Pasang paket NetStat OpenWrt tidak lagi menampilkan "Command failed: Not found" (itu pesan `restart` pada service procd yang belum berjalan; sekarang `stop` disenyapkan lalu `start`).
+- Petunjuk akses laporan NetStat di router memakai port lokal 9199 (`ssh -L 9199:127.0.0.1:9099`), karena port 9099 di HP bisa sudah dipakai NetStat HP sendiri (Box), sehingga yang terbuka malah laporan Android, bukan router. Dijelaskan juga opsi `LISTEN` ke IP LAN router.
+
 ## [0.20.0] - 2026-12-12
 
 ### Ditambahkan
