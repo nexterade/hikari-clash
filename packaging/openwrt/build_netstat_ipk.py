@@ -37,7 +37,7 @@ STOP=10
 CONF=/etc/hikari-stats/stats.conf
 
 start_service() {
-	API="http://127.0.0.1:9090"; SECRET=""; LISTEN="127.0.0.1:9099"; WIFI=""
+	API="http://127.0.0.1:9090"; SECRET=""; LISTEN="127.0.0.1:9199"; WIFI=""
 	TZ_NAME="Asia/Jakarta"; INTERVAL="3s"; FLUSH="10m"; DATA="/etc/hikari-stats/stats.json"
 	[ -f "$CONF" ] && . "$CONF"
 	mkdir -p "$(dirname "$DATA")"
@@ -65,9 +65,10 @@ API="http://127.0.0.1:9090"
 # Secret controller (baris `secret:` di config core). Kosongkan kalau tanpa secret.
 SECRET=""
 
-# Alamat halaman laporan. 127.0.0.1 = hanya dari router sendiri (akses dari PC: ssh -L 9099:127.0.0.1:9099 root@router).
+# Alamat halaman laporan. 127.0.0.1 = hanya dari router sendiri (akses dari HP/PC: ssh -L 9199:127.0.0.1:9199 root@router).
+# Port 9199 (bukan 9099 bawaan NetStat Android/Box) supaya tidak bentrok dengan NetStat di HP.
 # Halaman TIDAK punya login; 0.0.0.0 membukanya untuk seluruh LAN.
-LISTEN="127.0.0.1:9099"
+LISTEN="127.0.0.1:9199"
 
 # CIDR sumber yang dihitung WiFi. Di router semua client LAN berIP 192.168.x.x, jadi pemisahan WiFi vs Data
 # tidak bermakna; fokus ke total harian/mingguan/bulanan, group, dan jalur keluar.
@@ -88,7 +89,7 @@ POSTINST = """#!/bin/sh
 /etc/init.d/hikari-stats enable
 /etc/init.d/hikari-stats stop >/dev/null 2>&1
 /etc/init.d/hikari-stats start
-echo "hikari-netstat jalan. Laporan ada di ROUTER (127.0.0.1:9099 di router). Dari HP/PC: ssh -L 9199:127.0.0.1:9099 root@router, lalu buka http://127.0.0.1:9199/"
+echo "hikari-netstat jalan. Laporan ada di ROUTER (127.0.0.1:9199 di router). Dari HP/PC: ssh -L 9199:127.0.0.1:9199 root@router, lalu buka http://127.0.0.1:9199/"
 echo "Isi SECRET di /etc/hikari-stats/stats.conf kalau controller pakai secret, lalu: /etc/init.d/hikari-stats restart"
 exit 0
 """

@@ -3,6 +3,11 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.21.0] - 2026-12-12
+
+### Diubah
+- NetStat di OpenWrt sekarang mendengarkan `127.0.0.1:9199` (sebelumnya 9099), supaya tidak bentrok dengan NetStat Android/Box di HP. Tunnel: `ssh -L 9199:127.0.0.1:9199 root@router`. `stats.conf` yang sudah ada tidak ditimpa saat upgrade, jadi ubah `LISTEN` manual lalu `/etc/init.d/hikari-stats restart`.
+
 ## [0.20.1] - 2026-12-12
 
 ### Diperbaiki

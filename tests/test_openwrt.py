@@ -185,7 +185,7 @@ class NetstatIpk(unittest.TestCase):
         conf = self.data.extractfile("./etc/hikari-stats/stats.conf").read().decode()
         script = 'eval "$(cat)"; echo "$API|$LISTEN|$FLUSH|$DATA|$TZ_NAME"'
         r = subprocess.run([shutil.which("sh"), "-c", script], input=conf, capture_output=True, text=True)
-        self.assertEqual(r.stdout.strip(), "http://127.0.0.1:9090|127.0.0.1:9099|10m|/etc/hikari-stats/stats.json|Asia/Jakarta")
+        self.assertEqual(r.stdout.strip(), "http://127.0.0.1:9090|127.0.0.1:9199|10m|/etc/hikari-stats/stats.json|Asia/Jakarta")
 
     def test_deterministic_and_custom_arch(self):
         with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:

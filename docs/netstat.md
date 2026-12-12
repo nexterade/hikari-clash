@@ -61,7 +61,7 @@ Env `STATS_API`, `STATS_SECRET`, `STATS_LISTEN`, `STATS_WIFI`, `STATS_TZ`, `STAT
 | `SECRET` | Secret config Box (default template: `hikari`) | Secret yang diset di LuCI |
 | Installer | `install.sh` | Tidak didukung (installer memakai `/data/adb` dan `getprop`) |
 
-Di OpenWrt jalankan binary manual: `hikari-stats -api http://127.0.0.1:9090 -secret <secret> -data /path/stats.json -listen 127.0.0.1:9099` (butuh build untuk arsitektur router; lihat [Build](#build--tes)). Pemakaian di OpenWrt **belum diuji**, dan di router semua client LAN berIP `192.168.x.x`, jadi pemisahan WiFi/Data praktis tidak bermakna di sana: NetStat paling berguna di Android.
+Di OpenWrt jalankan binary manual: `hikari-stats -api http://127.0.0.1:9090 -secret <secret> -data /path/stats.json -listen 127.0.0.1:9199` (port 9199 supaya tidak bentrok dengan NetStat Android; butuh build untuk arsitektur router; lihat [Build](#build--tes)). Pemakaian di OpenWrt **belum diuji**, dan di router semua client LAN berIP `192.168.x.x`, jadi pemisahan WiFi/Data praktis tidak bermakna di sana: NetStat paling berguna di Android.
 
 ## Klasifikasi WiFi vs Data
 
