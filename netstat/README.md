@@ -3,6 +3,7 @@
 Collector statistik trafik Mihomo: pemakaian harian / mingguan / bulanan, dipisah **WiFi vs Data seluler**,
 plus top app, group, dan jalur keluar (Direct/Proxy/Reject). Data disimpan permanen di `stats.json`,
 laporan HTML dibuka di `http://127.0.0.1:9099/`.
+Di OpenWrt halaman berubah jadi dasbor router bertema Vantage (interface, klien, CPU, memori, storage); lihat `docs/netstat.md`.
 
 Versi ini **mandiri**: tidak butuh `hikari.yaml`, ruleset, folder proxy, atau folder `clash` Box.
 Cukup Mihomo yang external-controller-nya bisa dijangkau.

@@ -434,6 +434,9 @@ func (p *Poller) poll(now time.Time) {
 		day.dim("proc", net, proc).add(du, dd, newc)
 		day.dim("group", net, grp).add(du, dd, newc)
 		day.dim("exit", net, exitKind(c.Chains)).add(du, dd, newc)
+		if net != NetInternal && c.Metadata.SourceIP != "" {
+			day.dim("client", net, c.Metadata.SourceIP).add(du, dd, newc) // pemakai terbanyak (per IP klien)
+		}
 	}
 
 	// sisa dari counter global (koneksi yang nutup di antara dua polling) -> dibagi proporsional ke net
@@ -526,6 +529,7 @@ func main() {
 	data := flag.String("data", "stats.json", "file statistik")
 	wifi := flag.String("wifi", "", "CIDR sumber yang dianggap WiFi, pisah koma (default 192.168.0.0/16)")
 	tz := flag.String("tz", "Asia/Jakarta", "zona waktu laporan")
+	plat := flag.String("platform", "auto", "tampilan dasbor: auto | openwrt | box (auto = openwrt bila ada /etc/openwrt_release)")
 	flushEvery := flag.Duration("flush", 30*time.Second, "jeda simpan ke file (naikkan di router supaya flash tidak cepat aus, mis. 10m)")
 	exportTo := flag.String("export", "", "ekspor database ke file JSON lalu keluar")
 	importFrom := flag.String("import", "", "impor database dari file JSON lalu keluar (hentikan collector dulu!)")
@@ -550,6 +554,7 @@ func main() {
 		cls.wifi = []netip.Prefix{netip.MustParsePrefix("192.168.0.0/16")}
 	}
 
+	platform = detectPlatform(*plat)
 	st := &Store{path: *data, loc: loc}
 	st.load()
 	if *exportTo != "" || *importFrom != "" {
@@ -572,6 +577,19 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	go func() { // sampler sistem (CPU, kecepatan interface) buat kartu dasbor
+		sys.sample(time.Now())
+		t := time.NewTicker(3 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-t.C:
+				sys.sample(now)
+			}
+		}
+	}()
 	tick := time.NewTicker(*interval)
 	if *flushEvery < 5*time.Second {
 		*flushEvery = 5 * time.Second

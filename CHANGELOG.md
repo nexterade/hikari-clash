@@ -3,6 +3,17 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.23.0] - 2026-12-14
+
+### Diubah
+- Halaman NetStat bertema **Vantage** (luci-theme-vantage): netral hangat + aksen lime, otomatis terang/gelap mengikuti perangkat, tombol tema di pojok kanan atas (pilihan diingat).
+- Rincian per periode (Harian/Mingguan/Bulanan) kini **default tabel**, bukan grafik, di OpenWrt maupun Box. Tombol Grafik/Tabel tetap ada dan pilihan terakhir diingat.
+- Di OpenWrt, kartu yang tidak relevan diganti: WiFi/Data seluler jadi **Unduh/Unggah**, "App teratas" jadi **Klien teratas** (per IP klien), kartu Penyimpanan HP/Alamat IP/Uptime HP dibuang, batas data selalu menghitung semua trafik. Tampilan Box (Android) tetap WiFi/Seluler/App.
+
+### Ditambahkan
+- Dasbor router di OpenWrt seperti Vantage: status sehat/perlu perhatian, ubin Uplink/CPU/Memori/Penyimpanan, jalur jaringan (gateway, DNS, perangkat ini, LAN), **tabel interface** (usb0, eth0, eth1, wwan0, dll: tipe, status link, kecepatan, alamat, laju ↓/↑, total diterima/terkirim), daftar klien (DHCP + ARP, filter, pemakaian hari ini), klien teratas, grafik kecepatan 5 menit, dan kartu Sistem (CPU per core, beban, suhu, memori, root/tmp, versi OpenWrt/kernel/board, jumlah koneksi).
+- Endpoint `/api/system` dan flag `-platform auto|openwrt|box` (auto = openwrt bila ada `/etc/openwrt_release`). Dimensi baru `client` pada data harian (data lama tetap terbaca).
+
 ## [0.22.0] - 2026-12-12
 
 ### Ditambahkan

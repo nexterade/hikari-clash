@@ -61,7 +61,7 @@ Env `STATS_API`, `STATS_SECRET`, `STATS_LISTEN`, `STATS_WIFI`, `STATS_TZ`, `STAT
 | `SECRET` | Secret config Box (default template: `hikari`) | Secret yang diset di LuCI |
 | Installer | `install.sh` | Tidak didukung (installer memakai `/data/adb` dan `getprop`) |
 
-Di OpenWrt jalankan binary manual: `hikari-stats -api http://127.0.0.1:9090 -secret <secret> -data /path/stats.json -listen 127.0.0.1:9199` (port 9199 supaya tidak bentrok dengan NetStat Android; butuh build untuk arsitektur router; lihat [Build](#build--tes)). Pemakaian di OpenWrt **belum diuji**, dan di router semua client LAN berIP `192.168.x.x`, jadi pemisahan WiFi/Data praktis tidak bermakna di sana: NetStat paling berguna di Android.
+Di OpenWrt jalankan binary manual: `hikari-stats -api http://127.0.0.1:9090 -secret <secret> -data /path/stats.json -listen 127.0.0.1:9199` (port 9199 supaya tidak bentrok dengan NetStat Android; butuh build untuk arsitektur router; lihat [Build](#build--tes)). Di router halaman otomatis memakai **dasbor OpenWrt** (lihat bawah); pemisahan WiFi/Data tidak dipakai di sana.
 
 ## Klasifikasi WiFi vs Data
 
@@ -138,3 +138,7 @@ Untuk arsitektur lain, build manual dari `netstat/src`: `CGO_ENABLED=0 GOOS=linu
 | `gagal start, cek stats.log` | Port `LISTEN` dipakai proses lain (mis. versi lama masih jalan) | Ubah `LISTEN`, atau hentikan yang lama: `sh /data/adb/box/stats/stats-ctl.sh stop` |
 | Angka WiFi/Data tidak sesuai | IP sumber di luar CIDR `WIFI` | Lihat kolom *Source* di dashboard, tambahkan CIDR-nya |
 | Setelah reboot collector tidak jalan | Skrip `service.d` tidak dieksekusi oleh root manager-mu | Cek `/data/adb/service.d/hikari-stats.sh` (harus executable), atau jalankan `stats-ctl.sh start` manual |
+
+## Dasbor OpenWrt (gaya Vantage)
+
+Bila ada `/etc/openwrt_release` (atau `-platform openwrt`) halaman menampilkan dasbor router bertema Vantage, dibaca langsung dari `/proc` dan `/sys` (tanpa ubus/LuCI): kesehatan, ubin Uplink/CPU/Memori/Penyimpanan, jalur jaringan, tabel interface (usb0, eth0, eth1, wwan0, dll), klien (`/tmp/dhcp.leases` + `/proc/net/arp`), klien teratas, kecepatan 5 menit, dan kartu Sistem. Data mentahnya ada di `GET /api/system`. Pemakaian per klien dihitung dari koneksi Mihomo per IP sumber, jadi hanya trafik yang lewat Mihomo. Di Android (Box) tampilan lama WiFi/Seluler/App tetap dipakai. Rincian per periode default **tabel** di keduanya.

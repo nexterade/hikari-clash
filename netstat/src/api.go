@@ -34,6 +34,7 @@ type Tp struct {
 }
 
 type Summary struct {
+	Platform  string         `json:"platform"` // openwrt | box
 	Generated int64          `json:"generated"`
 	TZ        string         `json:"tz"`
 	Wifi      []string       `json:"wifiCidrs"`
@@ -89,6 +90,7 @@ func newMux(s *Store, cls *Classifier, st *Status, loc *time.Location, live *Liv
 	mux.HandleFunc("/api/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "ok") })
 	registerExtra(mux, s, st, loc, live)
 	registerDevice(mux, s, cls, st)
+	registerSystem(mux)
 	return mux
 }
 
@@ -175,7 +177,7 @@ func buildSummary(s *Store, cls *Classifier, st *Status, loc *time.Location, now
 		return e
 	}
 
-	sum := &Summary{Generated: now.Unix(), TZ: loc.String(), Status: st, Started: s.f.Started, Total: map[string]Ctr{}}
+	sum := &Summary{Platform: platform, Generated: now.Unix(), TZ: loc.String(), Status: st, Started: s.f.Started, Total: map[string]Ctr{}}
 	for _, p := range cls.wifi {
 		sum.Wifi = append(sum.Wifi, p.String())
 	}

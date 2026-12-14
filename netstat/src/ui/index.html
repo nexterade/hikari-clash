@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <title>Hikari NetStat</title>
 <style>
 :root{
@@ -242,12 +242,160 @@ dialog.dlg::backdrop{background:rgba(5,5,11,.76)}
   .itiles{grid-template-columns:repeat(3,1fr)}
 }
 </style>
+<style>
+/* ===== Tema Vantage (luci-theme-vantage): netral hangat + aksen lime, terang/gelap ===== */
+:root{
+  --bg:#e9ecef;--s1:#f8f9fa;--s2:#ffffff;--s3:#eef0f3;--s4:#e1e4e8;--line:#d6dade;--line2:#c1c7ce;
+  --text:#14171a;--text2:#4a515a;--text3:#5f666f;
+  --accent:#c8f031;--accent-ink:#151b00;--accent-text:#4b6600;--accent-soft:rgba(122,163,0,.13);
+  --ok:#0b7f6c;--ok-soft:rgba(11,127,108,.11);--warn:#9a5b00;--warn-soft:rgba(214,138,0,.15);
+  --err:#c42b2b;--err-soft:rgba(196,43,43,.1);--info:#1c64c4;
+  --c1:#5c8a00;--c2:#7a4de0;
+  --scrim:rgba(20,23,26,.38);--shadow:0 .75rem 2rem rgba(20,23,26,.16),0 .125rem .375rem rgba(20,23,26,.08);
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0d0e10;--s1:#15171a;--s2:#1b1d21;--s3:#22252a;--s4:#2b2f35;--line:#262a2f;--line2:#353a41;
+  --text:#e8eaed;--text2:#a9afb7;--text3:#8a9099;
+  --accent-ink:#141a00;--accent-text:#c8f031;--accent-soft:rgba(200,240,49,.1);
+  --ok:#2dd4bf;--ok-soft:rgba(45,212,191,.12);--warn:#f5b84a;--warn-soft:rgba(245,184,74,.13);
+  --err:#ff6b6b;--err-soft:rgba(255,107,107,.12);--info:#6cb4ff;--c1:#c8f031;--c2:#a78bfa;
+  --scrim:rgba(0,0,0,.58);--shadow:0 1rem 2.5rem rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#0d0e10;--s1:#15171a;--s2:#1b1d21;--s3:#22252a;--s4:#2b2f35;--line:#262a2f;--line2:#353a41;
+  --text:#e8eaed;--text2:#a9afb7;--text3:#8a9099;
+  --accent-ink:#141a00;--accent-text:#c8f031;--accent-soft:rgba(200,240,49,.1);
+  --ok:#2dd4bf;--ok-soft:rgba(45,212,191,.12);--warn:#f5b84a;--warn-soft:rgba(245,184,74,.13);
+  --err:#ff6b6b;--err-soft:rgba(255,107,107,.12);--info:#6cb4ff;--c1:#c8f031;--c2:#a78bfa;
+  --scrim:rgba(0,0,0,.58);--shadow:0 1rem 2.5rem rgba(0,0,0,.55);color-scheme:dark}
+:root{
+  /* peta ke nama variabel lama supaya semua komponen ikut tema */
+  --void:var(--bg);--panel:var(--s2);--panel2:var(--s3);--grid:var(--s4);
+  --ink:var(--text);--ink2:var(--text2);--mute:var(--text3);
+  --wifi:var(--c1);--data:var(--c2);--internal:var(--text3);
+  --neon-c:var(--accent-text);--neon-y:var(--accent-text);--neon-m:var(--err);
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,Inter,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular","Cascadia Mono",Menlo,Consolas,"Roboto Mono",monospace;
+  --r:8px;
+}
+html{background:var(--bg)}
+body{background:var(--bg);background-image:none;font-weight:400;color:var(--text)}
+body::after{display:none}
+.wrap{max-width:980px}
+.panel,.card,.tile,.itile,.chip,.tab,.dlg-in{clip-path:none;border-radius:var(--r)}
+.panel,.card,.dlg-in{border:1px solid var(--line)}
+.panel::before,.card::before,.dlg-in::before,.tile::before,.itile::before{display:none}
+.tile,.itile{border:1px solid var(--line)}
+.brand{font:700 18px/1 var(--ui);letter-spacing:.01em;text-transform:none;text-shadow:none}
+.brand i{color:var(--accent-text);text-shadow:none}
+.chip{border:1px solid var(--line);color:var(--text2);font-family:var(--ui)}
+.chip[data-s=live] b{background:var(--ok);box-shadow:none}
+.chip[data-s=stale] b{background:var(--warn)}
+.chip[data-s=down] b{background:var(--err);box-shadow:none}
+.tab{border:1px solid var(--line);font-weight:600;letter-spacing:0}
+.tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.big{text-shadow:none;font-weight:500}
+.delta.up{color:var(--warn)} .delta.dn{color:var(--ok)}
+.sec{letter-spacing:.08em}
+.seg button{border-radius:6px}
+.seg button[aria-pressed=true]{background:var(--s2);box-shadow:inset 0 0 0 1px var(--accent-text)}
+.btn{border-radius:6px;border:1px solid var(--line);box-shadow:none}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.lang button{border-radius:6px;font-family:var(--ui);border:1px solid var(--line)}
+.lang button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.themeb{font:600 13px/1 var(--ui);min-height:32px;padding:8px 10px;border-radius:6px;background:var(--panel);color:var(--text2);border:1px solid var(--line)}
+.tt{background:var(--s2);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:6px}
+.err{background:var(--err-soft);color:var(--text);border-left:4px solid var(--err);border-radius:6px}
+.err code{color:var(--err)}
+.warn,.card .warn{color:var(--warn)}
+.hb span,.trend span{background:var(--accent-text)}
+.hb.pk span,.trend .on span{background:var(--warn)}
+button.itile:hover,button.itile:focus-visible{background:var(--s4)}
+.form input,.form select,.dm select,.dm input[type=file]{border-radius:6px}
+dialog.dlg::backdrop{background:var(--scrim)}
+:focus-visible{outline:2px solid var(--accent-text)}
+tr[aria-current=true] td{color:var(--accent-text);font-weight:600}
+.empty code,.foot a{color:var(--accent-text)}
+
+/* tampilan per platform */
+body:not([data-p]) .ow-only,body:not([data-p]) .box-only,body[data-p=box] .ow-only,body[data-p=openwrt] .box-only{display:none!important}
+
+/* ===== dasbor OpenWrt ===== */
+.ow{display:grid;gap:14px;min-width:0}
+.ow>*{min-width:0}
+.ow .panel h2,.ow-h{font:600 15px/1.2 var(--ui);color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ow-h small{font:400 13px/1 var(--ui);color:var(--text2)}
+.health{display:flex;align-items:center;gap:14px;padding:4px 2px}
+.hdot{--c:var(--ok);width:44px;height:44px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--c) 22%,transparent);display:grid;place-items:center}
+.hdot::after{content:"";width:22px;height:22px;border-radius:50%;background:var(--c)}
+.hdot[data-l=warn]{--c:var(--warn)} .hdot[data-l=bad]{--c:var(--err)}
+.health h1{font:600 20px/1.2 var(--ui)}
+.health p{font:400 14px/1.4 var(--ui);color:var(--text2);margin-top:2px}
+.mtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mt{position:relative;background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 14px;overflow:hidden;min-height:112px}
+.mt .k{font:600 12px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--text2)}
+.mt .v{font:600 22px/1.15 var(--ui);margin-top:8px;font-variant-numeric:tabular-nums}
+.mt .v small{font:400 13px/1.2 var(--ui);color:var(--text2)}
+.mt .s{font:400 13px/1.4 var(--ui);color:var(--text2);margin-top:2px;font-variant-numeric:tabular-nums}
+.spark{position:absolute;left:0;right:0;bottom:0;width:100%;height:34px;display:block}
+.mbar{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--s4);display:flex}
+.mbar span{display:block;height:100%}
+.path{display:grid;gap:0;justify-items:start}
+.pn{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:min(100%,260px);max-width:100%}
+.pn .pk{font:600 11px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+.pn .pv{font:600 17px/1.3 var(--ui);margin-top:5px;overflow-wrap:anywhere}
+.pn .ps{font:400 13px/1.4 var(--ui);color:var(--text2);overflow-wrap:anywhere}
+.pn.me{border-color:var(--accent-text);background:var(--accent-soft)}
+.pl{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;border-left:2px solid var(--accent-text);margin-left:22px;padding:10px 0 10px 16px;font:400 13px/1.3 var(--mono);color:var(--text2)}
+.pl em{font-style:normal;color:var(--text3)}
+.pkids{display:grid;gap:10px;margin:0 0 0 22px;padding:12px 0 0 16px;border-left:2px solid var(--accent-text);width:calc(100% - 22px)}
+.pkids .pkids{margin-left:14px;width:calc(100% - 14px);padding-top:10px;border-left-color:var(--line2)}
+.mono{font-family:var(--mono)}
+.iftbl td,.iftbl th{white-space:nowrap}
+.iftbl td:nth-child(2),.iftbl td:nth-child(3),.iftbl td:nth-child(5),.iftbl th:nth-child(2),.iftbl th:nth-child(3),.iftbl th:nth-child(5){text-align:left}
+.iftbl td:first-child{font-family:var(--mono);font-weight:600}
+.badge{display:inline-block;font:600 11px/1 var(--ui);letter-spacing:.04em;padding:3px 6px;border-radius:4px;background:var(--s4);color:var(--text2);vertical-align:1px;margin-left:6px}
+.badge.up{background:var(--accent);color:var(--accent-ink)}
+.st{display:inline-flex;align-items:center;gap:6px}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.st.no::before{background:var(--err)} .st.off::before{background:var(--text3)}
+.cfilter{width:100%;font:400 15px/1.2 var(--ui);color:var(--text);background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px;margin-bottom:10px}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px;background:var(--s1);width:100%;text-align:left}
+.cl.off{opacity:.62}
+.cl-n{font:600 15px/1.3 var(--ui);overflow-wrap:anywhere}
+.cl-s{font:400 13px/1.5 var(--ui);color:var(--text2)}
+.cl-r{text-align:right;font:400 13px/1.5 var(--ui);color:var(--text2)}
+.cl-r b{display:block;font:600 14px/1.4 var(--mono);color:var(--text)}
+button.cl:hover,button.cl:focus-visible{background:var(--s3)}
+.thr{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px;font:400 13px/1.4 var(--ui);color:var(--text2)}
+.thr b{font:600 17px/1.2 var(--ui);color:var(--text);font-variant-numeric:tabular-nums}
+.thr i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:3px;border-radius:2px}
+.thr small{display:block;color:var(--text3)}
+.sysg{display:grid;gap:18px}
+.sg .sk{font:600 12px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--text2)}
+.sg .sb{font:600 28px/1.1 var(--ui);margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.sg .ss{font:400 14px/1.5 var(--ui);color:var(--text2)}
+.cores{display:flex;gap:4px;height:34px;align-items:flex-end;margin-top:10px}
+.cores span{flex:1;background:var(--s4);height:100%;display:flex;align-items:flex-end;border-radius:2px;overflow:hidden}
+.cores i{display:block;width:100%;background:var(--accent-text);min-height:2px}
+.bar2{height:8px;background:var(--s4);border-radius:4px;display:flex;overflow:hidden;margin:8px 0}
+.bar2 span{display:block;height:100%}
+.hatch{background:repeating-linear-gradient(45deg,var(--info) 0 3px,transparent 3px 6px);opacity:.55}
+.kvl{display:flex;flex-wrap:wrap;gap:4px 16px;font:400 13px/1.5 var(--ui);color:var(--text2)}
+.kvl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.kvl b{font-family:var(--mono);font-weight:500;color:var(--text);margin-left:6px}
+.drow{display:flex;justify-content:space-between;gap:10px;font:400 14px/1.5 var(--ui)}
+.drow b{font:500 13px/1.5 var(--mono)}
+.vers{border-top:1px dashed var(--line2);padding-top:12px;font:400 14px/1.6 var(--ui);color:var(--text2)}
+@media(min-width:760px){.mtiles{grid-template-columns:repeat(4,minmax(0,1fr))}.sysg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <main class="wrap">
   <header class="top">
     <div class="brand">Hikari<i>/</i>NetStat</div>
     <div class="top-r">
+      <button type="button" class="themeb" id="themeBtn" aria-label="Theme" title="Theme">☀ / ☾</button>
       <div class="lang" role="group" aria-label="Language">
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="id" aria-pressed="false">ID</button>
@@ -257,6 +405,21 @@ dialog.dlg::backdrop{background:rgba(5,5,11,.76)}
   </header>
 
   <div id="err" class="err" hidden></div>
+
+  <section class="ow ow-only" aria-label="Router">
+    <div class="panel health" id="owHealth" aria-live="polite"></div>
+    <div class="mtiles" id="owTiles"></div>
+    <article class="panel"><h2 data-i="owPath"></h2><div class="path" id="owPathBox"></div></article>
+    <article class="panel"><h2 data-i="owIfaces"></h2><div class="tbl" id="owIfaces"></div></article>
+    <article class="panel">
+      <h2><span data-i="owClients"></span><small id="owCCount"></small></h2>
+      <input class="cfilter" id="owFilter" type="search" data-ip="filterPh" autocomplete="off">
+      <div id="owClients"></div>
+    </article>
+    <article class="panel"><h2 data-i="owTalkers"></h2><div id="owTalkers"></div></article>
+    <article class="panel"><h2><span data-i="owThru"></span><small id="owThruNote"></small></h2><div id="owThru"></div></article>
+    <article class="panel"><h2><span data-i="owSystem"></span><small id="owUp"></small></h2><div id="owSys"></div></article>
+  </section>
 
   <h2 class="sec" id="period" data-i="secPeriod"></h2>
 
@@ -273,11 +436,11 @@ dialog.dlg::backdrop{background:rgba(5,5,11,.76)}
     <button type="button" class="more hero-more" id="hMore" data-i="details"></button>
     <div class="tiles">
       <div class="tile" style="--c:var(--wifi)">
-        <h3><i></i>WiFi</h3><div class="v" id="wTot">0 B</div>
+        <h3><i></i><span id="t1">WiFi</span></h3><div class="v" id="wTot">0 B</div>
         <div class="s" id="wSub"></div>
       </div>
       <div class="tile" style="--c:var(--data)">
-        <h3><i></i><span data-i="mobile"></span></h3><div class="v" id="dTot">0 B</div>
+        <h3><i></i><span id="t2"></span></h3><div class="v" id="dTot">0 B</div>
         <div class="s" id="dSub"></div>
       </div>
     </div>
@@ -297,24 +460,24 @@ dialog.dlg::backdrop{background:rgba(5,5,11,.76)}
   <section class="panel">
     <div class="chart-head">
       <h2 id="cTitle"></h2>
-      <div class="legend"><span><i style="background:var(--wifi)"></i>WiFi</span><span><i style="background:var(--data)"></i><span data-i="mobile"></span></span></div>
+      <div class="legend"><span><i style="background:var(--wifi)"></i><span id="lg1">WiFi</span></span><span><i style="background:var(--data)"></i><span id="lg2"></span></span></div>
       <div class="seg" role="group" aria-label="View">
-        <button id="vChart" aria-pressed="true" data-i="vChart"></button><button id="vTable" aria-pressed="false" data-i="vTable"></button>
+        <button id="vChart" aria-pressed="false" data-i="vChart"></button><button id="vTable" aria-pressed="true" data-i="vTable"></button>
       </div>
     </div>
-    <div id="chartBox" class="plot"></div>
-    <div id="tableBox" class="tbl" hidden></div>
+    <div id="chartBox" class="plot" hidden></div>
+    <div id="tableBox" class="tbl"></div>
   </section>
 
   <section class="panel lists" id="lists"></section>
 
   <section class="cards" aria-label="Summary">
     <article class="card"><h2 data-i="cToday"></h2><div id="cToday"></div></article>
-    <article class="card"><h2 data-i="cTopApp"></h2><div id="cTop"></div></article>
+    <article class="card box-only"><h2 data-i="cTopApp"></h2><div id="cTop"></div></article>
     <article class="card"><h2 data-i="cMonth"></h2><div id="cMonth"></div></article>
-    <article class="card"><h2 data-i="cStore"></h2><div id="cStore"></div></article>
-    <article class="card full"><h2 data-i="cUp"></h2><div id="cUp"></div></article>
-    <article class="card full"><h2 data-i="cNet"></h2><div id="cNet"></div></article>
+    <article class="card box-only"><h2 data-i="cStore"></h2><div id="cStore"></div></article>
+    <article class="card full box-only"><h2 data-i="cUp"></h2><div id="cUp"></div></article>
+    <article class="card full box-only"><h2 data-i="cNet"></h2><div id="cNet"></div></article>
     <article class="card full"><h2 data-i="c7"></h2><div id="cWeek"></div></article>
     <article class="card full">
       <h2 data-i="cLimit"></h2>
@@ -323,7 +486,7 @@ dialog.dlg::backdrop{background:rgba(5,5,11,.76)}
       <div class="form" id="limForm" hidden>
         <label><span data-i="limGb"></span><input id="limGb" type="text" inputmode="decimal" data-ip="limGbPh"></label>
         <label><span data-i="limDay"></span><select id="limDay"></select></label>
-        <label><span data-i="limNet"></span><select id="limNet"><option value="data" data-i="optData"></option><option value="wifi" data-i="optWifi"></option><option value="all" data-i="optAll"></option></select></label>
+        <label class="box-only"><span data-i="limNet"></span><select id="limNet"><option value="data" data-i="optData"></option><option value="wifi" data-i="optWifi"></option><option value="all" data-i="optAll"></option></select></label>
         <div class="btns"><button class="btn pri" id="limSave" type="button" data-i="save"></button><button class="btn" id="limClear" type="button" data-i="limClear"></button></div>
         <div class="sub" id="limMsg" role="status"></div>
       </div>
@@ -419,7 +582,21 @@ en:{
   dTop8note:"Top lists only keep the 8 biggest entries per period, so periods where this isn't in the top 8 show as empty.",
   dNotInTop:"Not in this period's top list.",dTopApps:"Top apps",dHourOf:"Hour {0}",dActMin:"Active minutes",dRate:"≈ {0} per active minute",dDayShare:"Share of period",
   dJump:"Open this period",dNoHourAct:"No active-minute data for this hour.",
-  ud:"d",uh:"h",um:"m"
+  ud:"d",uh:"h",um:"m",us:"s",
+  down:"Download",up:"Upload",theme:"Theme",
+  hOk:"Everything looks healthy",hWarn:"Needs attention",hBad:"Something is wrong",
+  hUplinkDown:"No internet path (no default route)",hUplinkLink:"Uplink {0} has no link",hCpu:"CPU is busy ({0}%)",hMem:"Low memory ({0}% available)",hDisk:"Storage almost full ({0}% used)",hTemp:"CPU is hot ({0} °C)",hCore:"Mihomo not reachable",
+  mUplink:"Uplink",mMem:"Memory",mStore:"Storage",mAvail:"{0}% available",mUsedPc:"{0}% used",mFree:"{0} free",mOf:"{0} of {1}",mLoad:"Load {0} · {1} cores",
+  owPath:"Network path",owIfaces:"Network interfaces",owClients:"Clients",owTalkers:"Top clients",owThru:"Throughput",owSystem:"System",
+  gateway:"Gateway",thisDevice:"This device",dns:"DNS",noUplink:"No uplink",moreIps:"+{0} more",sysUp:"Up {0}",
+  colIface:"Interface",colType:"Type",colStatus:"Status",colSpeed:"Speed",colAddr:"Address",colRx:"Received",colTx:"Sent",
+  kEthernet:"Ethernet",kUsb:"USB",kModem:"Modem",kBridge:"LAN bridge",kTunnel:"Tunnel",kOther:"Other",uplinkB:"Uplink",linkUp:"Up",noLink:"No link",adminDown:"Disabled",
+  filterPh:"Filter by name, address, port…",devices:"{0} devices",noClients:"No clients found.",online:"online",offline:"offline",leaseLeft:"lease {0}",sharedPort:"Shared port {0} · {1} devices",viaIface:"on {0}",
+  talkersNote:"Counted from connections through Mihomo, per client address.",noTalkers:"No client traffic yet today. It fills in while Mihomo is running.",
+  thruSince:"collecting · {0} of data",ago5:"5 min ago",nowL:"now",peak:"peak",
+  sysLoad:"Load avg",sysTemp:"Temperature",sysPerCore:"per core",sysMem:"Memory",sysInUse:"In use",sysCache:"Cache (reclaimable)",sysFree:"Free",sysStore:"Storage",dRoot:"Root ({0})",dTmp:"Temporary (RAM)",sysConns:"Active connections",sysBoard:"Board",
+  iTopClient:"Top client",lClient:"Clients",kClient:"Client",dTopClients:"Top clients",nAllOW:"all traffic",
+  footerOW:"Counted since {0} · {1} · Totals come from Mihomo's counters; client lists are estimates from connections that were seen",colDown:"Download",colUpl:"Upload"
 },
 id:{
   connecting:"menghubungkan…",collectorDown:"collector mati",mihomoDown:"Mihomo putus",live:"live · {0}",stale:"tertunda {0} dtk",
@@ -468,7 +645,21 @@ id:{
   dTop8note:"Daftar teratas hanya menyimpan 8 entri terbesar per periode, jadi periode di mana ini tidak masuk top 8 tampil kosong.",
   dNotInTop:"Tidak masuk daftar teratas periode ini.",dTopApps:"App teratas",dHourOf:"Jam {0}",dActMin:"Menit aktif",dRate:"≈ {0} per menit aktif",dDayShare:"Porsi periode",
   dJump:"Buka periode ini",dNoHourAct:"Belum ada data menit aktif untuk jam ini.",
-  ud:"hr",uh:"j",um:"mnt"
+  ud:"hr",uh:"j",um:"mnt",us:"dtk",
+  down:"Unduh",up:"Unggah",theme:"Tema",
+  hOk:"Semuanya sehat",hWarn:"Perlu perhatian",hBad:"Ada yang bermasalah",
+  hUplinkDown:"Tidak ada jalur internet (rute default kosong)",hUplinkLink:"Uplink {0} tidak ada link",hCpu:"CPU sibuk ({0}%)",hMem:"Memori menipis ({0}% tersedia)",hDisk:"Penyimpanan hampir penuh ({0}% terpakai)",hTemp:"CPU panas ({0} °C)",hCore:"Mihomo tidak terjangkau",
+  mUplink:"Uplink",mMem:"Memori",mStore:"Penyimpanan",mAvail:"{0}% tersedia",mUsedPc:"{0}% terpakai",mFree:"{0} sisa",mOf:"{0} dari {1}",mLoad:"Beban {0} · {1} core",
+  owPath:"Jalur jaringan",owIfaces:"Interface jaringan",owClients:"Klien",owTalkers:"Klien teratas",owThru:"Kecepatan",owSystem:"Sistem",
+  gateway:"Gateway",thisDevice:"Perangkat ini",dns:"DNS",noUplink:"Tidak ada uplink",moreIps:"+{0} lagi",sysUp:"Aktif {0}",
+  colIface:"Interface",colType:"Tipe",colStatus:"Status",colSpeed:"Kecepatan",colAddr:"Alamat",colRx:"Diterima",colTx:"Terkirim",
+  kEthernet:"Ethernet",kUsb:"USB",kModem:"Modem",kBridge:"Bridge LAN",kTunnel:"Tunnel",kOther:"Lainnya",uplinkB:"Uplink",linkUp:"Aktif",noLink:"Tanpa link",adminDown:"Nonaktif",
+  filterPh:"Cari nama, alamat, port…",devices:"{0} perangkat",noClients:"Tidak ada klien.",online:"online",offline:"offline",leaseLeft:"sewa {0}",sharedPort:"Port bersama {0} · {1} perangkat",viaIface:"lewat {0}",
+  talkersNote:"Dihitung dari koneksi lewat Mihomo, per alamat klien.",noTalkers:"Belum ada trafik klien hari ini. Terisi selama Mihomo berjalan.",
+  thruSince:"mengumpulkan · {0} data",ago5:"5 mnt lalu",nowL:"sekarang",peak:"puncak",
+  sysLoad:"Beban rata-rata",sysTemp:"Suhu",sysPerCore:"per core",sysMem:"Memori",sysInUse:"Terpakai",sysCache:"Cache (bisa dilepas)",sysFree:"Kosong",sysStore:"Penyimpanan",dRoot:"Root ({0})",dTmp:"Sementara (RAM)",sysConns:"Koneksi aktif",sysBoard:"Board",
+  iTopClient:"Klien teratas",lClient:"Klien",kClient:"Klien",dTopClients:"Klien teratas",nAllOW:"semua trafik",
+  footerOW:"Dihitung sejak {0} · {1} · Total dari counter Mihomo; daftar klien = perkiraan dari koneksi yang sempat terlihat",colDown:"Unduh",colUpl:"Unggah"
 }};
 const $=s=>document.querySelector(s);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -487,7 +678,7 @@ const tot=c=>c?c.up+c.down:0;
 const NET=n=>n||{up:0,down:0,conns:0};
 const etot=e=>tot(NET(e.nets.wifi))+tot(NET(e.nets.data));
 const pad=n=>String(n).padStart(2,"0");
-const dn=n=>n==="(tanpa app)"?t("noApp"):n==="(lainnya)"?t("others"):n;
+const dn=(n,dim)=>dim==="client"?cname(n):n==="(tanpa app)"?t("noApp"):n==="(lainnya)"?t("others"):n;
 
 /* ---------- tanggal & durasi (label dibuat di klien, ikut bahasa) ---------- */
 const dtf=(key,o)=>new Intl.DateTimeFormat(LOC(),Object.assign({timeZone:"UTC"},o)).format(new Date(key.length===7?key+"-01T00:00:00Z":key+"T00:00:00Z"));
@@ -501,7 +692,11 @@ function durSec(s,n){s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=M
   if(d)p.push(d+t("ud"));if(d||h)p.push(h+t("uh"));p.push(m+t("um"));return p.slice(0,n||3).join(" ")}
 const hrRange=h=>pad(h)+":00–"+pad((h+1)%24)+":00";
 
-let S=null,DV=null,DVat=0,gran="daily",sel=null,view="chart",DT=null;
+let S=null,DV=null,DVat=0,gran="daily",sel=null,view=LS.get("hs.view")==="chart"?"chart":"table",DT=null,OW=false;
+/* pasangan nilai yang digambar: HP = WiFi/Seluler, router = Unduh/Unggah */
+const PAIR=nets=>{const w=NET(nets.wifi),d=NET(nets.data);return OW?[w.down+d.down,w.up+d.up,w.conns+d.conns]:[tot(w),tot(d),w.conns+d.conns]};
+const SEGN=()=>OW?[t("down"),t("up")]:["WiFi",t("mobileS")];
+const DU=nets=>{const w=NET(nets.wifi),d=NET(nets.data);return {down:w.down+d.down,up:w.up+d.up}};
 const GK={daily:"Daily",weekly:"Weekly",monthly:"Monthly"};
 const entryOf=(g,key)=>S&&S[g].find(x=>x.key===key);
 
@@ -545,11 +740,12 @@ function render(){
   if(st.ok&&age<20) setChip("live","live",new Date(S.generated*1000).toLocaleTimeString(LOC(),{hour12:false,timeZone:S.tz}));
   else if(st.ok) setChip("stale","stale",age);
   else{setChip("down","mihomoDown");showErr(t("errMihomo",esc(st.lastErr||t("noResp"))))}
+  OW=S.platform==="openwrt";document.body.dataset.p=OW?"openwrt":"box";
   const series=S[gran];
   const i=sel&&series.some(e=>e.key===sel)?series.findIndex(e=>e.key===sel):series.length-1;
   const e=series[i], p=i>0?series[i-1]:null;
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.g===gran));
-  const w=NET(e.nets.wifi), d=NET(e.nets.data), n=NET(e.nets.internal), T=tot(w)+tot(d);
+  const w=NET(e.nets.wifi), d=NET(e.nets.data), n=NET(e.nets.internal), T=tot(w)+tot(d), PR=PAIR(e.nets);
 
   $("#hTitle").textContent=e.active?t("now"+GK[gran]):labelG(gran,e);
   $("#hRange").textContent=gran==="daily"?lblDay(e.key):(dtf(e.start,{day:"numeric",month:"short"})+" → "+dtf(e.end,{day:"numeric",month:"short",year:"numeric"}));
@@ -562,16 +758,24 @@ function render(){
     else{dl=t("noCompare");$("#hDelta").className="delta"}}
   $("#hDelta").textContent=dl;
   const hm=$("#hMore");hm.dataset.open="period";hm.dataset.g=gran;hm.dataset.key=e.key;
-  $("#wTot").textContent=fmt(tot(w));$("#dTot").textContent=fmt(tot(d));
-  $("#wSub").innerHTML="↓ "+fmt(w.down)+"<br>↑ "+fmt(w.up)+"<br>"+t("seenConns",nf(w.conns,0));
-  $("#dSub").innerHTML="↓ "+fmt(d.down)+"<br>↑ "+fmt(d.up)+"<br>"+t("seenConns",nf(d.conns,0));
+  const sn=SEGN();$("#t1").textContent=sn[0];$("#t2").textContent=sn[1];$("#lg1").textContent=sn[0];$("#lg2").textContent=sn[1];
+  if(OW){
+    $("#wTot").textContent=fmt(PR[0]);$("#dTot").textContent=fmt(PR[1]);
+    $("#wSub").innerHTML=esc(t("seenConns",nf(PR[2],0)));$("#dSub").innerHTML="&nbsp;";
+  }else{
+    $("#wTot").textContent=fmt(tot(w));$("#dTot").textContent=fmt(tot(d));
+    $("#wSub").innerHTML="↓ "+fmt(w.down)+"<br>↑ "+fmt(w.up)+"<br>"+t("seenConns",nf(w.conns,0));
+    $("#dSub").innerHTML="↓ "+fmt(d.down)+"<br>↑ "+fmt(d.up)+"<br>"+t("seenConns",nf(d.conns,0));
+  }
   const sh=$("#share");
-  if(T>0){sh.hidden=false;sh.innerHTML='<span style="width:'+(tot(w)/T*100)+'%;background:var(--wifi)"></span><span style="width:'+(tot(d)/T*100)+'%;background:var(--data)"></span>'}else sh.hidden=true;
+  if(T>0){sh.hidden=false;sh.innerHTML='<span style="width:'+(PR[0]/T*100)+'%;background:var(--wifi)"></span><span style="width:'+(PR[1]/T*100)+'%;background:var(--data)"></span>'}else sh.hidden=true;
   $("#internal").innerHTML=tot(n)>0?'<i></i>'+t("internal",fmt(tot(n))):"";
 
   $("#cTitle").textContent=t("title"+GK[gran]);
   drawInsights(gran,e);drawChart(series,i);drawTable(series,i);drawLists(gran,e);drawCards();drawNet();
-  const f=$("#fLeft");f.textContent=t("footer",new Date(S.started*1000).toLocaleDateString(LOC(),{timeZone:S.tz,day:"numeric",month:"short",year:"numeric"}),(S.wifiCidrs||[]).join(", "),S.tz);
+  const f=$("#fLeft"),sd=new Date(S.started*1000).toLocaleDateString(LOC(),{timeZone:S.tz,day:"numeric",month:"short",year:"numeric"});
+  f.textContent=OW?t("footerOW",sd,S.tz):t("footer",sd,(S.wifiCidrs||[]).join(", "),S.tz);
+  if(OW){if(!sysOnce){sysOnce=true;loadSys()}else if(SYS)drawOW()}
   if($("#dlg").open&&DT)renderDetail();
 }
 
@@ -595,9 +799,9 @@ function drawInsights(g,e){
   const T=etot(e), am=e.activeMin||0, ph=peakHour(e), tiles=[];
   tiles.push(itile(t("iActive"),am>0?durMin(am):"–",am>0&&T>0?esc(t("perActHour",fmt(T/(am/60)))):"&nbsp;"));
   tiles.push(ph?itile(t("iHour"),pad(ph.h)+":00",esc(fmt(ph.b)+" · "+nf(T>0?ph.b/T*100:0,0)+"%"),'data-open="hour" data-g="'+g+'" data-key="'+esc(e.key)+'" data-h="'+ph.h+'"'):itile(t("iHour"),"–","&nbsp;"));
-  const ta=topOf(e,"proc"), tr=topOf(e,"group");
+  const dA=OW?"client":"proc", ta=topOf(e,dA), tr=topOf(e,"group");
   const itemAttr=(dim,x)=>'data-open="item" data-dim="'+dim+'" data-name="'+esc(x.name)+'" data-g="'+g+'" data-key="'+esc(e.key)+'"';
-  tiles.push(ta?itile(t("iTopApp"),esc(dn(ta.name)),esc(fmt(ta.wifi+ta.data)),itemAttr("proc",ta)):itile(t("iTopApp"),"–","&nbsp;"));
+  tiles.push(ta?itile(t(OW?"iTopClient":"iTopApp"),esc(dn(ta.name,dA)),esc(fmt(ta.wifi+ta.data)),itemAttr(dA,ta)):itile(t(OW?"iTopClient":"iTopApp"),"–","&nbsp;"));
   tiles.push(tr?itile(t("iTopRoute"),esc(dn(tr.name)),esc(fmt(tr.wifi+tr.data)),itemAttr("group",tr)):itile(t("iTopRoute"),"–","&nbsp;"));
   if(g!=="daily"){
     const pd=e.peakDay, can=pd&&S.daily.some(x=>x.key===pd.key);
@@ -622,7 +826,7 @@ function niceMax(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v
 function drawChart(series,iSel){
   const box=$("#chartBox"), W=Math.max(280,box.clientWidth||340), H=210, Lm=38, R=4, Tm=8, B=22;
   const pw=W-Lm-R, ph=H-Tm-B, n=series.length, slot=pw/n, bw=Math.min(24,slot*.68);
-  const vals=series.map(e=>[tot(NET(e.nets.wifi)),tot(NET(e.nets.data))]);
+  const vals=series.map(e=>PAIR(e.nets));
   const max=niceMax(Math.max(...vals.map(v=>v[0]+v[1]),1)), y=v=>Tm+ph-v/max*ph;
   let g="";
   for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);
@@ -639,8 +843,8 @@ function drawChart(series,iSel){
   });
   box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" tabindex="0" aria-label="'+esc(t("titleDaily"))+'">'+g+bars+xl+'</svg><div class="tt" hidden></div>';
   const svg=box.querySelector("svg"), tt=box.querySelector(".tt");
-  const show=i=>{const e=series[i],w=NET(e.nets.wifi),d=NET(e.nets.data);
-    tt.innerHTML="<b>"+esc(labelG(gran,e))+"</b><i style=\"background:var(--wifi)\"></i>WiFi "+fmt(tot(w))+"<br><i style=\"background:var(--data)\"></i>"+esc(t("colData"))+" "+fmt(tot(d))+"<br>"+esc(t("colTotal"))+" "+fmt(tot(w)+tot(d));
+  const show=i=>{const e=series[i],pr=PAIR(e.nets),sn=SEGN();
+    tt.innerHTML="<b>"+esc(labelG(gran,e))+"</b><i style=\"background:var(--wifi)\"></i>"+esc(sn[0])+" "+fmt(pr[0])+"<br><i style=\"background:var(--data)\"></i>"+esc(sn[1])+" "+fmt(pr[1])+"<br>"+esc(t("colTotal"))+" "+fmt(pr[0]+pr[1]);
     tt.hidden=false;const cx=(Lm+slot*i+slot/2)/W*box.clientWidth, tw=tt.offsetWidth;
     tt.style.left=Math.max(0,Math.min(box.clientWidth-tw,cx-tw/2))+"px";tt.style.top="0px"};
   svg.addEventListener("pointermove",ev=>{const c=ev.target.closest(".col");if(c)show(+c.dataset.i)});
@@ -661,16 +865,16 @@ function labelFor(e,i,n){
 /* ---------- tabel ---------- */
 function drawTable(series,iSel){
   const rows=series.map((e,i)=>({e,i})).reverse().map(({e,i})=>{
-    const w=NET(e.nets.wifi),d=NET(e.nets.data);
-    return '<tr tabindex="0" data-open="sel" data-g="'+gran+'" data-key="'+esc(e.key)+'"'+(i===iSel?' aria-current="true"':'')+'><td>'+esc(labelG(gran,e))+'</td><td>'+fmt(tot(w))+'</td><td>'+fmt(tot(d))+'</td><td>'+fmt(tot(w)+tot(d))+'</td><td>'+nf(w.conns+d.conns,0)+'</td></tr>'}).join("");
-  $("#tableBox").innerHTML='<table><caption style="position:absolute;left:-9999px">'+esc(t("title"+GK[gran]))+'</caption><thead><tr><th>'+t("colPeriod")+'</th><th>'+t("colWifi")+'</th><th>'+t("colData")+'</th><th>'+t("colTotal")+'</th><th>'+t("colConns")+'</th></tr></thead><tbody>'+rows+'</tbody></table>'}
+    const pr=PAIR(e.nets);
+    return '<tr tabindex="0" data-open="sel" data-g="'+gran+'" data-key="'+esc(e.key)+'"'+(i===iSel?' aria-current="true"':'')+'><td>'+esc(labelG(gran,e))+'</td><td>'+fmt(pr[0])+'</td><td>'+fmt(pr[1])+'</td><td>'+fmt(pr[0]+pr[1])+'</td><td>'+nf(pr[2],0)+'</td></tr>'}).join("");
+  $("#tableBox").innerHTML='<table><caption style="position:absolute;left:-9999px">'+esc(t("title"+GK[gran]))+'</caption><thead><tr><th>'+t("colPeriod")+'</th><th>'+esc(SEGN()[0])+'</th><th>'+esc(SEGN()[1])+'</th><th>'+t("colTotal")+'</th><th>'+t("colConns")+'</th></tr></thead><tbody>'+rows+'</tbody></table>'}
 
 /* ---------- daftar teratas ---------- */
-function barHtml(w,d,mx){return '<div class="bar" aria-hidden="true"><span style="width:'+(w/mx*100)+'%;background:var(--wifi)"></span><span style="width:'+(d/mx*100)+'%;background:var(--data)"></span></div>'}
+function barHtml(w,d,mx){ return '<div class="bar" aria-hidden="true"><span style="width:'+(w/mx*100)+'%;background:var(--wifi)"></span><span style="width:'+(d/mx*100)+'%;background:var(--data)"></span></div>'}
 function itemRow(x,mx,dim,g,key){
-  return '<button type="button" class="row" data-open="item" data-dim="'+dim+'" data-name="'+esc(x.name)+'" data-g="'+g+'" data-key="'+esc(key)+'"><span class="n" title="'+esc(dn(x.name))+'">'+esc(dn(x.name))+'</span><span class="t">'+fmt(x.wifi+x.data)+'<b class="chev">›</b></span>'+barHtml(x.wifi,x.data,mx)+'</button>'}
+  return '<button type="button" class="row" data-open="item" data-dim="'+dim+'" data-name="'+esc(x.name)+'" data-g="'+g+'" data-key="'+esc(key)+'"><span class="n" title="'+esc(dn(x.name,dim))+'">'+esc(dn(x.name,dim))+'</span><span class="t">'+fmt(x.wifi+x.data)+'<b class="chev">›</b></span>'+(OW?barHtml(x.wifi+x.data,0,mx):barHtml(x.wifi,x.data,mx))+'</button>'}
 function drawLists(g,e){
-  const defs=[["proc","lApp"],["group","lRoute"],["exit","lExit"]];
+  const defs=[[OW?"client":"proc",OW?"lClient":"lApp"],["group","lRoute"],["exit","lExit"]];
   const any=Object.values(e.top||{}).some(l=>l&&l.length);
   if(!any){$("#lists").innerHTML='<div class="empty">'+esc(t("noData"))+'</div>';return}
   $("#lists").innerHTML=defs.map(([k,tt])=>{
@@ -679,27 +883,27 @@ function drawLists(g,e){
 
 /* ---------- kartu ringkasan ---------- */
 const sBar=(w,d)=>{const T=w+d;return '<div class="share" aria-hidden="true">'+(T>0?'<span style="width:'+(w/T*100)+'%;background:var(--wifi)"></span><span style="width:'+(d/T*100)+'%;background:var(--data)"></span>':'')+'</div>'};
-const netRows=(w,d)=>'<div class="kv"><span><i style="background:var(--wifi)"></i>WiFi</span><b>'+fmt(w)+'</b></div><div class="kv"><span><i style="background:var(--data)"></i>'+esc(t("mobileS"))+'</span><b>'+fmt(d)+'</b></div>';
+const netRows=(w,d)=>{const sn=SEGN();return '<div class="kv"><span><i style="background:var(--wifi)"></i>'+esc(sn[0])+'</span><b>'+fmt(w)+'</b></div><div class="kv"><span><i style="background:var(--data)"></i>'+esc(sn[1])+'</span><b>'+fmt(d)+'</b></div>'};
 const kv=(k,v)=>'<div class="kv"><span>'+k+'</span><b>'+v+'</b></div>';
 const more=(g,key)=>'<button type="button" class="more" data-open="period" data-g="'+g+'" data-key="'+esc(key)+'">'+esc(t("details"))+'</button>';
 
 function drawCards(){
   const O=S.overview, D=S.daily, today=D[D.length-1], mo=S.monthly[S.monthly.length-1], pm=S.monthly[S.monthly.length-2];
-  const tw=NET(today.nets.wifi), td=NET(today.nets.data), tT=tot(tw)+tot(td);
+  const tp=PAIR(today.nets), tdu=DU(today.nets), tT=tp[0]+tp[1];
   $("#cToday").innerHTML=tT>0
-    ?'<div class="v">'+fmtBig(tT)+'</div>'+sBar(tot(tw),tot(td))+netRows(tot(tw),tot(td))+'<div class="sub">↓ '+fmt(tw.down+td.down)+' · ↑ '+fmt(tw.up+td.up)+'</div>'+more("daily",today.key)
+    ?'<div class="v">'+fmtBig(tT)+'</div>'+sBar(tp[0],tp[1])+netRows(tp[0],tp[1])+(OW?"":'<div class="sub">↓ '+fmt(tdu.down)+' · ↑ '+fmt(tdu.up)+'</div>')+more("daily",today.key)
     :'<div class="empty">'+esc(t("noTrafficToday"))+'</div>';
 
-  const apps=((today.top&&today.top.proc)||[]).slice(0,3), amx=Math.max(1,...apps.map(x=>x.wifi+x.data));
+  const apps=OW?[]:((today.top&&today.top.proc)||[]).slice(0,3), amx=Math.max(1,...apps.map(x=>x.wifi+x.data));
   $("#cTop").innerHTML=apps.length?apps.map(x=>itemRow(x,amx,"proc","daily",today.key)).join(""):'<div class="empty">'+esc(t("noAppData"))+'</div>';
 
-  const mw=tot(NET(mo.nets.wifi)), md=tot(NET(mo.nets.data)), mT=mw+md;
+  const mpr=PAIR(mo.nets), mw=mpr[0], md=mpr[1], mT=mw+md;
   const avg=O.monthDay>0?mT/O.monthDay:0, pT=pm?etot(pm):0;
   $("#cMonth").innerHTML='<div class="v">'+fmtBig(mT)+'</div>'+sBar(mw,md)+netRows(mw,md)+kv(t("avgDay"),fmt(avg))+kv(t("estEnd"),fmt(avg*O.monthDays))+(pT>0?kv(t("lastMonth"),fmt(pT)):"")+more("monthly",mo.key);
 
   const wk=D.slice(-7), wt=wk.map(etot), wmax=Math.max(1,...wt), wsum=wt.reduce((a,c)=>a+c,0);
   $("#cWeek").innerHTML='<div class="v">'+fmtBig(wsum)+'</div><div class="sub">'+esc(t("avgPerDay",fmt(wsum/wk.length)))+'</div><div class="wk">'+wk.map((e,i)=>{
-    const w=tot(NET(e.nets.wifi)), d=tot(NET(e.nets.data));
+    const wp=PAIR(e.nets), w=wp[0], d=wp[1];
     return '<button type="button" class="wc" data-open="period" data-g="daily" data-key="'+esc(e.key)+'" title="'+esc(lblDay(e.key))+': '+fmt(w+d)+'" aria-label="'+esc(lblDay(e.key))+': '+fmt(w+d)+'"><div class="wb"><span style="height:'+(w/wmax*100)+'%;background:var(--wifi)"></span><span style="height:'+(d/wmax*100)+'%;background:var(--data)"></span></div><em'+(i===wk.length-1?' class="now"':'')+'>'+esc(dtf(e.key,{weekday:"short"}).slice(0,3))+'</em></button>'}).join("")+'</div>';
   drawLimit();
 }
@@ -728,7 +932,7 @@ function drawLimit(){
   if(!Lm.bytes){el.innerHTML='<div class="empty">'+esc(t("limNone"))+'</div>';return}
   const pc=Lm.used/Lm.bytes*100;
   const sv=pc>=100?[t("limOver"),"var(--neon-m)"]:pc>=80?[t("limNear"),"var(--neon-y)"]:[t("limOk"),"var(--neon-c)"];
-  const nn={data:t("nData"),wifi:t("nWifi"),all:t("nAll")}[Lm.net]||Lm.net;
+  const nn={data:t("nData"),wifi:t("nWifi"),all:OW?t("nAllOW"):t("nAll")}[Lm.net]||Lm.net;
   el.innerHTML='<div class="v">'+fmtBig(Lm.used)+'</div><div class="sub">'+esc(t("limOf",fmt(Lm.bytes),nf(pc,0),sv[0]))+'</div>'+
     '<div class="share" aria-hidden="true"><span style="width:'+Math.min(100,pc)+'%;background:'+sv[1]+'"></span></div>'+
     kv(t("remaining"),Lm.remaining>=0?fmt(Lm.remaining):"−"+fmt(-Lm.remaining))+
@@ -749,7 +953,7 @@ $("#limEdit").onclick=()=>{
 async function saveLimit(clear){
   const gb=clear?0:parseFloat($("#limGb").value.replace(",","."));
   if(!clear&&!(gb>0)){$("#limMsg").textContent=t("limNeedGb");return}
-  const body={limitBytes:Math.round(gb*1e9),resetDay:+$("#limDay").value,net:$("#limNet").value};
+  const body={limitBytes:Math.round(gb*1e9),resetDay:+$("#limDay").value,net:OW?"all":$("#limNet").value};
   try{
     const r=await fetch("/api/settings",{method:"POST",headers:{"X-Hikari":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
     const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||("HTTP "+r.status));
@@ -760,23 +964,161 @@ $("#limSave").onclick=()=>saveLimit(false);
 $("#limClear").onclick=()=>saveLimit(true);
 
 /* ---------- detail (dialog) ---------- */
+/* ---------- dasbor OpenWrt (gaya Vantage) ---------- */
+let SYS=null,sysOnce=false;
+const bitsV=v=>{if(v<1000)return nf(v,0)+" bit/s";const[u,s]=v<1e6?[1e3,"kbit/s"]:v<1e9?[1e6,"Mbit/s"]:[1e9,"Gbit/s"];const x=v/u;return nf(x,x>=100?0:x>=10?1:2)+" "+s};
+const bits=b=>bitsV(b*8);
+const bin=b=>{const U=["B","KiB","MiB","GiB","TiB"];let i=0,v=b;while(v>=1024&&i<U.length-1){v/=1024;i++}return nf(v,i===0||v>=100?0:v>=10?1:2)+" "+U[i]};
+const durFull=s=>{s=Math.max(0,Math.floor(s));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),p=[];
+  if(d)p.push(d+t("ud"));if(d||h)p.push(h+t("uh"));if(!d)p.push(m+t("um"));if(!d&&!h)p.push((s%60)+t("us"));return p.join(" ")};
+const pct=(a,b)=>b>0?a/b*100:0;
+const v4=l=>(l||[]).filter(a=>a.indexOf(":")<0).map(a=>a.split("/")[0]);
+async function loadSys(){
+  try{const r=await fetch("/api/system",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);SYS=await r.json()}
+  catch(e){SYS=null}
+  if(OW)drawOW();
+}
+function spark(vals,color,max){
+  if(!vals.length)return"";
+  const mx=max||Math.max(...vals,1e-9),n=vals.length;
+  const pts=vals.map((v,i)=>[n===1?100:i/(n-1)*100,29-Math.min(1,v/mx)*26]);
+  const ln=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join("");
+  return '<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="'+ln+'L100,30L0,30Z" fill="'+color+'" opacity=".14"/><path d="'+ln+'" fill="none" stroke="'+color+'" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
+}
+const mtile=(k,v,s,x)=>'<div class="mt"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div>'+(x||"")+'</div>';
+function owHealth(){
+  const is=[],rank={ok:0,warn:1,bad:2};let lvl="ok";
+  const add=(l,k,...a)=>{is.push(t(k,...a));if(rank[l]>rank[lvl])lvl=l};
+  const ui=SYS.uplink&&SYS.ifaces.find(i=>i.name===SYS.uplink.iface);
+  if(!SYS.uplink)add("bad","hUplinkDown");else if(ui&&!ui.link)add("bad","hUplinkLink",ui.name);
+  const mp=pct(SYS.mem.avail,SYS.mem.total),rd=SYS.disks.find(d=>d.key==="root");
+  if(SYS.cpu.pct>=90)add("warn","hCpu",nf(SYS.cpu.pct,0));
+  if(SYS.mem.total&&mp<10)add("warn","hMem",nf(mp,0));
+  if(rd&&rd.total&&pct(rd.total-rd.free,rd.total)>=90)add("warn","hDisk",nf(pct(rd.total-rd.free,rd.total),0));
+  if(SYS.cpu.temp>=85)add("warn","hTemp",nf(SYS.cpu.temp,0));
+  if(S&&S.status&&!S.status.ok)add("warn","hCore");
+  return{lvl,is};
+}
+function drawOW(){
+  if(!SYS){$("#owHealth").innerHTML='<div class="empty">'+esc(t("noDevice"))+'</div>';return}
+  const H=SYS.hist,ui=SYS.uplink&&SYS.ifaces.find(i=>i.name===SYS.uplink.iface),hl=owHealth();
+  /* kesehatan */
+  $("#owHealth").innerHTML='<div class="hdot" data-l="'+hl.lvl+'"></div><div><h1>'+esc(t(hl.lvl==="ok"?"hOk":hl.lvl==="warn"?"hWarn":"hBad"))+'</h1><p>'+
+    esc(hl.is.length?hl.is.join(" · "):[SYS.model,SYS.host].filter(Boolean).join(" · "))+'</p></div>';
+  /* empat ubin */
+  const mp=pct(SYS.mem.avail,SYS.mem.total),rd=SYS.disks.find(d=>d.key==="root");
+  const rdUsed=rd?pct(rd.total-rd.free,rd.total):0;
+  const nc=SYS.cpu.cores.length||1;
+  $("#owTiles").innerHTML=
+    mtile(t("mUplink"),"↓ "+esc(bits(ui?ui.rxRate:0)),"↑ "+esc(bits(ui?ui.txRate:0)),spark(H.map(p=>p.down),"var(--c1)"))+
+    mtile("CPU",nf(SYS.cpu.pct,0)+"%",esc(t("mLoad",nf(SYS.cpu.load[0],2),nc)+(SYS.cpu.temp?" · "+nf(SYS.cpu.temp,0)+" °C":"")),spark(H.map(p=>p.cpu),"var(--c2)",100))+
+    mtile(t("mMem"),esc(t("mAvail",nf(mp,0))),esc(t("mOf",bin(SYS.mem.avail),bin(SYS.mem.total))),
+      '<div class="mbar"><span style="width:'+pct(SYS.mem.used,SYS.mem.total)+'%;background:var(--info)"></span><span class="hatch" style="width:'+pct(SYS.mem.cache,SYS.mem.total)+'%"></span></div>')+
+    mtile(t("mStore"),rd?esc(t("mUsedPc",nf(rdUsed,0))):"–",rd?esc(t("mFree",bin(rd.free))):"",
+      rd?'<div class="mbar"><span style="width:'+rdUsed+'%;background:var(--info)"></span></div>':"");
+  drawPath(ui);drawIfaces();drawClients();drawTalkers();drawThru(ui);drawSys();
+}
+const KINDK={ethernet:"kEthernet",usb:"kUsb",modem:"kModem",bridge:"kBridge",tunnel:"kTunnel",other:"kOther"};
+function drawPath(ui){
+  const u=SYS.uplink;
+  let h='<div class="pn"><div class="pk">'+esc(t("gateway"))+'</div><div class="pv mono">'+(u&&u.gateway?esc(u.gateway):"–")+'</div><div class="ps">'+
+    (u&&u.dns&&u.dns.length?esc(t("dns"))+" "+esc(u.dns.join(", ")):(u?"":esc(t("noUplink"))))+'</div></div>';
+  h+='<div class="pl"><span>↓ '+esc(bits(ui?ui.rxRate:0))+'</span><span>↑ '+esc(bits(ui?ui.txRate:0))+'</span><em>'+esc(u?u.iface:t("noUplink"))+'</em></div>';
+  const others=SYS.ifaces.filter(i=>i!==ui&&i.kind!=="tunnel"),more=others.reduce((n,i)=>n+v4(i.ips).length,0);
+  h+='<div class="pn me"><div class="pk">'+esc(t("thisDevice"))+'</div><div class="pv">'+esc(SYS.model||SYS.host||"–")+'</div><div class="ps mono">'+
+    esc((ui&&v4(ui.ips)[0])||"")+(more?" "+esc(t("moreIps",more)):"")+'</div><div class="ps">'+esc(t("sysUp",durFull(SYS.uptime)))+'</div></div>';
+  const node=i=>{
+    const kids=SYS.ifaces.filter(k=>k.master===i.name),cnt=SYS.clients.filter(c=>c.online&&c.iface===i.name).length;
+    return '<div class="pn"><div class="pk">'+esc(t(KINDK[i.kind]||"kOther"))+(i.link?"":" · "+esc(t("noLink")))+'</div><div class="pv">'+esc(i.name)+'</div><div class="ps mono">'+
+      esc(v4(i.ips)[0]||"")+'</div><div class="ps mono">↓ '+esc(bits(i.rxRate))+' ↑ '+esc(bits(i.txRate))+(i.kind==="bridge"?" · "+esc(t("devices",cnt)):"")+'</div>'+
+      (kids.length?'<div class="pkids">'+kids.map(node).join("")+'</div>':"")+'</div>';
+  };
+  const top=SYS.ifaces.filter(i=>!i.uplink&&!i.master&&i.kind!=="tunnel"&&(i.link||i.kind==="bridge"));
+  if(top.length)h+='<div class="pkids">'+top.map(node).join("")+'</div>';
+  $("#owPathBox").innerHTML=h;
+}
+function drawIfaces(){
+  const rows=SYS.ifaces.map(i=>{
+    const stc=!i.up?"off":i.link?"":"no",stt=!i.up?t("adminDown"):i.link?t("linkUp"):t("noLink");
+    return '<tr><td>'+esc(i.name)+(i.uplink?'<span class="badge up">'+esc(t("uplinkB"))+'</span>':"")+'</td><td>'+esc(t(KINDK[i.kind]||"kOther"))+'</td><td><span class="st '+stc+'">'+esc(stt)+'</span></td><td>'+
+      (i.speed?esc(i.speed>=1000?nf(i.speed/1000,i.speed%1000?1:0)+" Gbit/s":i.speed+" Mbit/s"):"–")+'</td><td class="mono">'+esc(v4(i.ips).join(", ")||"–")+'</td><td>'+esc(bits(i.rxRate))+'</td><td>'+esc(bits(i.txRate))+'</td><td>'+esc(bin(i.rx))+'</td><td>'+esc(bin(i.tx))+'</td></tr>'}).join("");
+  $("#owIfaces").innerHTML='<table class="iftbl"><thead><tr><th>'+t("colIface")+'</th><th>'+t("colType")+'</th><th>'+t("colStatus")+'</th><th>'+t("colSpeed")+'</th><th>'+t("colAddr")+'</th><th>↓</th><th>↑</th><th>'+t("colRx")+'</th><th>'+t("colTx")+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+const todayE=()=>S&&S.daily[S.daily.length-1];
+function usageMap(){const m={},td=todayE();((td&&td.top&&td.top.client)||[]).forEach(x=>{m[x.name]=x.wifi+x.data});return m}
+function cname(ip){const c=SYS&&SYS.clients.find(x=>x.ip===ip);return c&&c.name?c.name+" · "+ip:ip}
+function drawClients(){
+  const us=usageMap(),td=todayE(),q=($("#owFilter").value||"").trim().toLowerCase();
+  const per={};SYS.clients.forEach(c=>{if(c.online)per[c.iface]=(per[c.iface]||0)+1});
+  $("#owCCount").textContent=t("devices",SYS.clients.length);
+  const list=SYS.clients.filter(c=>!q||[c.name,c.ip,c.mac,c.iface,c.port,c.source].join(" ").toLowerCase().indexOf(q)>=0);
+  $("#owClients").innerHTML=list.length?list.map(c=>{
+    const u=us[c.ip],tag=c.source==="dhcp"?"DHCP":"ARP",
+      port=c.port?t("sharedPort",c.port,per[c.iface]||1):(c.iface?t("viaIface",c.iface):""),
+      right='<b>'+(u!==undefined?esc(fmt(u)):"–")+'</b>'+esc(c.online?t("online"):t("offline"))+(c.lease>0?" · "+esc(t("leaseLeft",durFull(c.lease))):"");
+    const inner='<div><div class="cl-n">'+esc(c.name||c.mac||c.ip)+'<span class="badge">'+tag+'</span></div><div class="cl-s mono">'+esc(c.ip)+'</div><div class="cl-s">'+esc(port)+'</div></div><div class="cl-r">'+right+'</div>';
+    return u!==undefined&&td?'<button type="button" class="cl'+(c.online?"":" off")+'" data-open="item" data-dim="client" data-name="'+esc(c.ip)+'" data-g="daily" data-key="'+esc(td.key)+'">'+inner+'</button>'
+      :'<div class="cl'+(c.online?"":" off")+'">'+inner+'</div>'}).join(""):'<div class="empty">'+esc(t("noClients"))+'</div>';
+}
+function drawTalkers(){
+  const td=todayE(),l=((td&&td.top&&td.top.client)||[]).slice(0,5),mx=Math.max(1,...l.map(x=>x.wifi+x.data));
+  $("#owTalkers").innerHTML=l.length?l.map(x=>itemRow(x,mx,"client","daily",td.key)).join("")+'<div class="note" style="margin-top:8px">'+esc(t("talkersNote"))+'</div>':'<div class="empty">'+esc(t("noTalkers"))+'</div>';
+}
+function drawThru(ui){
+  const H=SYS.hist,box=$("#owThru"),last=H[H.length-1];
+  const secs=H.length>1?H[H.length-1].t-H[0].t:0;
+  $("#owThruNote").textContent=secs<285?t("thruSince",durFull(secs)):"";
+  const pk=H.reduce((a,p)=>({d:Math.max(a.d,p.down),u:Math.max(a.u,p.up)}),{d:0,u:0});
+  const W=Math.max(280,box.clientWidth||340),Hh=150,Lm=78,R=6,Tm=8,B=20,pw=W-Lm-R,ph=Hh-Tm-B;
+  const mx=niceMax(Math.max(pk.d*8,pk.u*8,1e5)),y=v=>Tm+ph-v/mx*ph;
+  const x=tm=>Lm+Math.max(0,Math.min(1,(tm-(SYS.now-300))/300))*pw;
+  const path=k=>H.map((p,i)=>(i?"L":"M")+x(p.t).toFixed(1)+","+y(p[k]*8).toFixed(1)).join("");
+  let g="";
+  for(let k=0;k<=2;k++){const v=mx*k/2,yy=y(v);g+='<line x1="'+Lm+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(Lm-6)+'" y="'+(yy+4)+'" text-anchor="end" fill="var(--mute)" font-size="11" font-family="var(--mono)">'+(k?bitsV(v):"0")+'</text>'}
+  let lines="";
+  if(H.length>1){
+    lines='<path d="'+path("down")+'L'+x(last.t).toFixed(1)+','+y(0)+'L'+x(H[0].t).toFixed(1)+','+y(0)+'Z" fill="var(--c1)" opacity=".13"/>'+
+      '<path d="'+path("down")+'" fill="none" stroke="var(--c1)" stroke-width="2"/><path d="'+path("up")+'" fill="none" stroke="var(--c2)" stroke-width="2"/>'}
+  g+='<text x="'+Lm+'" y="'+(Hh-5)+'" fill="var(--mute)" font-size="11" font-family="var(--ui)">'+esc(t("ago5"))+'</text><text x="'+(W-R)+'" y="'+(Hh-5)+'" text-anchor="end" fill="var(--mute)" font-size="11" font-family="var(--ui)">'+esc(t("nowL"))+'</text>';
+  box.innerHTML='<div class="thr"><span><i style="background:var(--c1)"></i>'+esc(t("down"))+'<b> '+esc(bits(last?last.down:0))+'</b><small>'+esc(t("peak"))+' '+esc(bits(pk.d))+'</small></span><span><i style="background:var(--c2)"></i>'+esc(t("up"))+'<b> '+esc(bits(last?last.up:0))+'</b><small>'+esc(t("peak"))+' '+esc(bits(pk.u))+'</small></span><span>'+esc(ui?t("mUplink")+" "+ui.name:t("noUplink"))+'</span></div>'+
+    '<svg viewBox="0 0 '+W+' '+Hh+'" width="100%" role="img" aria-label="'+esc(t("owThru"))+'" style="display:block;overflow:visible">'+g+lines+'</svg>';
+}
+function drawSys(){
+  const c=SYS.cpu,m=SYS.mem,H=SYS.hist;
+  $("#owUp").textContent=t("sysUp",durFull(SYS.uptime));
+  const cpu='<div class="sg"><div class="sk">CPU</div><div class="sb">'+nf(c.pct,0)+'%</div><div class="ss">'+esc(t("sysLoad"))+' '+c.load.map(v=>nf(v,2)).join(" · ")+'</div>'+
+    (c.temp?'<div class="ss">'+esc(t("sysTemp"))+' '+nf(c.temp,0)+' °C</div>':"")+
+    (c.cores.length>1?'<div class="cores" aria-label="'+esc(t("sysPerCore"))+'">'+c.cores.map(v=>'<span title="'+nf(v,0)+'%"><i style="height:'+v+'%"></i></span>').join("")+'</div><div class="ss">'+esc(t("sysPerCore"))+'</div>':"")+'</div>';
+  const mem='<div class="sg"><div class="sk">'+esc(t("sysMem"))+'</div><div class="sb">'+esc(t("mAvail",nf(pct(m.avail,m.total),0)))+'</div><div class="ss">'+esc(t("mOf",bin(m.avail),bin(m.total)))+'</div>'+
+    '<div class="bar2"><span style="width:'+pct(m.used,m.total)+'%;background:var(--info)"></span><span class="hatch" style="width:'+pct(m.cache,m.total)+'%"></span></div>'+
+    '<div class="kvl"><span><i style="background:var(--info)"></i>'+esc(t("sysInUse"))+'<b>'+bin(m.used)+'</b></span><span><i class="hatch"></i>'+esc(t("sysCache"))+'<b>'+bin(m.cache)+'</b></span><span><i style="background:var(--s4)"></i>'+esc(t("sysFree"))+'<b>'+bin(m.free)+'</b></span></div></div>';
+  const disk='<div class="sg"><div class="sk">'+esc(t("sysStore"))+'</div>'+SYS.disks.map(d=>{const u=d.total-d.free;
+    return '<div style="margin-top:10px"><div class="drow"><span>'+esc(d.key==="root"?t("dRoot",d.fs||"fs"):t("dTmp"))+'</span><b>'+esc(t("mOf",bin(u),bin(d.total)))+'</b></div><div class="bar2"><span style="width:'+pct(u,d.total)+'%;background:var(--info)"></span></div></div>'}).join("")+'</div>';
+  const cc=SYS.connMax?'<div>'+esc(t("sysConns"))+': <b class="mono">'+nf(SYS.connCount,0)+' / '+nf(SYS.connMax,0)+' ('+nf(pct(SYS.connCount,SYS.connMax),0)+'%)</b></div>':"";
+  $("#owSys").innerHTML='<div class="sysg">'+cpu+mem+disk+'</div><div class="vers" style="margin-top:16px">'+
+    [SYS.os,SYS.kernel?"Kernel "+SYS.kernel:"",SYS.model?t("sysBoard")+" "+SYS.model:""].filter(Boolean).map(s=>'<div>'+esc(s)+'</div>').join("")+cc+'</div>';
+}
+$("#owFilter").addEventListener("input",()=>{if(SYS)drawClients()});
+setInterval(()=>{if(OW&&!document.hidden)loadSys()},3000);
+
+/* ---------- detail (dialog) ---------- */
 const dlg=$("#dlg");
-const KIND={proc:"kApp",group:"kRoute",exit:"kExit"};
+const KIND={proc:"kApp",group:"kRoute",exit:"kExit",client:"kClient"};
 function openDetail(sp){DT=sp;renderDetail();if(!dlg.open)dlg.showModal()}
 function renderDetail(){
   const sp=DT;let title="",sub="",html="";
   const e=sp.g&&entryOf(sp.g,sp.key);
   if(!e){dlg.close();return}
   if(sp.t==="period"){title=labelG(sp.g,e);sub=sp.g==="daily"?"":dtf(e.start,{day:"numeric",month:"short"})+" → "+dtf(e.end,{day:"numeric",month:"short",year:"numeric"});html=dPeriod(sp,e)}
-  else if(sp.t==="item"){title=dn(sp.name);sub=t(KIND[sp.dim])+" · "+labelG(sp.g,e);html=dItem(sp,e)}
+  else if(sp.t==="item"){title=dn(sp.name,sp.dim);sub=t(KIND[sp.dim])+" · "+labelG(sp.g,e);html=dItem(sp,e)}
   else if(sp.t==="hour"){title=t("dHourOf",hrRange(sp.h));sub=labelG(sp.g,e);html=dHour(sp,e)}
   $("#dTitle").textContent=title;
   $("#dBody").innerHTML=(sub?'<div class="dsub">'+esc(sub)+'</div>':"")+html;
   $("#dBack").hidden=!sp.from;
 }
 function dPeriod(sp,e){
-  const w=NET(e.nets.wifi),d=NET(e.nets.data),T=tot(w)+tot(d),ph=peakHour(e),du=e.daysUsed||0;
-  let h='<div><div class="big" style="font-size:clamp(44px,13vw,64px);margin:0 0 6px">'+fmtBig(T)+'</div>'+sBar(tot(w),tot(d))+netRows(tot(w),tot(d))+kv(t("dUpDown"),"↑ "+fmt(w.up+d.up)+" · ↓ "+fmt(w.down+d.down))+'</div>';
+  const pr=PAIR(e.nets),dud=DU(e.nets),T=pr[0]+pr[1],ph=peakHour(e),du=e.daysUsed||0;
+  let h='<div><div class="big" style="font-size:clamp(44px,13vw,64px);margin:0 0 6px">'+fmtBig(T)+'</div>'+sBar(pr[0],pr[1])+netRows(pr[0],pr[1])+(OW?"":kv(t("dUpDown"),"↑ "+fmt(dud.up)+" · ↓ "+fmt(dud.down)))+'</div>';
   h+='<div class="itiles">'+
     itile(t("iActive"),(e.activeMin>0?durMin(e.activeMin):"–"),e.activeMin>0&&T>0?esc(t("perActHour",fmt(T/(e.activeMin/60)))):"&nbsp;")+
     (ph?itile(t("iHour"),pad(ph.h)+":00",esc(fmt(ph.b)),'data-open="hour" data-g="'+sp.g+'" data-key="'+esc(sp.key)+'" data-h="'+ph.h+'"'):itile(t("iHour"),"–","&nbsp;"))+
@@ -784,8 +1126,8 @@ function dPeriod(sp,e){
     (sp.g!=="daily"&&du>0?itile(t("iAvgDay"),esc(fmt(T/du)),esc(t("daysWith",du,daysInRange(e)))):"")+
     '</div>';
   h+='<div><h3>'+esc(t("byHour"))+'</h3>'+hourStrip(e,{g:sp.g,key:sp.key})+'</div>';
-  const apps=((e.top&&e.top.proc)||[]),mx=Math.max(1,...apps.map(x=>x.wifi+x.data));
-  if(apps.length)h+='<div><h3>'+esc(t("dTopApps"))+'</h3>'+apps.slice(0,5).map(x=>itemRow(x,mx,"proc",sp.g,sp.key)).join("")+'</div>';
+  const dimA=OW?"client":"proc",apps=((e.top&&e.top[dimA])||[]),mx=Math.max(1,...apps.map(x=>x.wifi+x.data));
+  if(apps.length)h+='<div><h3>'+esc(t(OW?"dTopClients":"dTopApps"))+'</h3>'+apps.slice(0,5).map(x=>itemRow(x,mx,dimA,sp.g,sp.key)).join("")+'</div>';
   if(sp.g!=="daily"||sp.key!==sel||gran!=="daily")h+='<div class="btns"><button type="button" class="btn" data-open="sel" data-g="'+sp.g+'" data-key="'+esc(sp.key)+'">'+esc(t("dJump"))+'</button></div>';
   return h;
 }
@@ -795,7 +1137,7 @@ function dItem(sp,e){
   const it=list[idx], tt=it.wifi+it.data, PT=etot(e), share=PT>0?tt/PT*100:0;
   const series=S[sp.g], vals=series.map(x=>{const f=((x.top&&x.top[sp.dim])||[]).find(y=>y.name===sp.name);return f?f.wifi+f.data:0});
   const mx=Math.max(1,...vals), nz=vals.filter(v=>v>0), bi=vals.indexOf(Math.max(...vals));
-  let h='<div><div class="big" style="font-size:clamp(44px,13vw,64px);margin:0 0 6px">'+fmtBig(tt)+'</div>'+sBar(it.wifi,it.data)+netRows(it.wifi,it.data)+
+  let h='<div><div class="big" style="font-size:clamp(44px,13vw,64px);margin:0 0 6px">'+fmtBig(tt)+'</div>'+(OW?"":sBar(it.wifi,it.data)+netRows(it.wifi,it.data))+
     kv(t("dShare"),nf(share,share>=10?0:1)+"%")+kv(t("dRank"),"#"+(idx+1)+" / "+t("dTop8",list.length))+'</div>';
   h+='<div><h3>'+esc(t("dTrend"))+'</h3><div class="trend">'+series.map((x,i)=>
     '<button type="button" class="'+(x.key===sp.key?"on":"")+'" data-open="sel" data-g="'+sp.g+'" data-key="'+esc(x.key)+'" title="'+esc(labelG(sp.g,x))+' · '+fmt(vals[i])+'" aria-label="'+esc(labelG(sp.g,x))+': '+fmt(vals[i])+'"><span style="height:'+(vals[i]>0?Math.max(4,vals[i]/mx*100):0)+'%"></span></button>').join("")+'</div>'+
@@ -846,8 +1188,10 @@ $("#impBtn").onclick=async()=>{
 /* ---------- interaksi ---------- */
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{gran=b.dataset.g;sel=null;if(S)render()}));
 $("#vChart").onclick=()=>setView("chart");$("#vTable").onclick=()=>setView("table");
-function setView(v){view=v;$("#chartBox").hidden=v!=="chart";$("#tableBox").hidden=v!=="table";
+function setView(v){view=v;LS.set("hs.view",v);$("#chartBox").hidden=v!=="chart";$("#tableBox").hidden=v!=="table";
   $("#vChart").setAttribute("aria-pressed",v==="chart");$("#vTable").setAttribute("aria-pressed",v==="table");if(S)render()}
+$("#chartBox").hidden=view!=="chart";$("#tableBox").hidden=view!=="table";
+$("#vChart").setAttribute("aria-pressed",view==="chart");$("#vTable").setAttribute("aria-pressed",view==="table");
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>S&&render(),120)});
 
 /* boot: angka total naik sekali saat pertama muncul */
@@ -860,6 +1204,10 @@ render=function(){
     (function step(ts){const k=Math.min(1,(ts-t0)/650),ea=1-Math.pow(1-k,3);el.innerHTML=fmtBig(target*ea);if(k<1)requestAnimationFrame(step);else el.innerHTML=fmtBig(target)})(t0);
   }else{booted=true;_render()}
 };
+function applyTheme(m){const r=document.documentElement;if(m==="light"||m==="dark")r.dataset.theme=m;else delete r.dataset.theme}
+applyTheme(LS.get("hs.theme"));
+$("#themeBtn").onclick=()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+  const m=dark?"light":"dark";LS.set("hs.theme",m);applyTheme(m);if(S)render();if(SYS)drawOW()};
 applyStatic();setChip("down","connecting");
 load();setInterval(()=>{if(!document.hidden)load()},10000);
 loadDevice();setInterval(()=>{if(!document.hidden)loadDevice()},30000);
