@@ -106,7 +106,7 @@ class Ipk(unittest.TestCase):
             app = os.path.join(root, "usr", "lib", "hikari-clash")
             code = ("import sys; sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True\n"
                     "import hikari_converter as h\n"
-                    "for m in ('banner','boxutil','bugtest','httpcatch','mrs_codec','nodeclean','nodetest','routetest','sniffer','sub2yaml','sysinfo'):\n"
+                    "for m in ('banner','i18n','boxutil','bugtest','httpcatch','mrs_codec','nodeclean','nodetest','routetest','sniffer','sub2yaml','sysinfo'):\n"
                     "    __import__(m)\n"
                     "assert h.find_template() and h.find_template().startswith(sys.argv[1]), h.find_template()\n"
                     "print('ok')")

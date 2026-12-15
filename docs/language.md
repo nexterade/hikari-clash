@@ -1,0 +1,25 @@
+# 🌐 Bahasa antarmuka (Indonesia / English)
+
+CLI bisa memakai bahasa Indonesia (default) atau English. Penerjemahan dikerjakan bertahap.
+
+## Cara ganti
+
+- Di menu utama tekan **`L`** (Bahasa / Language), pilih bahasa. Pilihan disimpan di `settings.json` (`"lang": "en"`).
+- Atau lewat env, berlaku sesi itu saja dan **menang atas pilihan tersimpan**: `HIKARI_LANG=en python3 hikari_converter.py`.
+- Urutan: env `HIKARI_LANG` → `settings.json` → Indonesia.
+
+## Status terjemahan
+
+| Bagian | EN |
+|---|---|
+| Menu utama, pemilih bahasa, pesan keluar/awal, pesan input umum (pilihan salah, y/n, "Tekan Enter") | ✅ |
+| Layar lain di CLI (Convert, Edit Configuration, Uji Bug, Box Utilities, Misc, dll) | ⏳ belum, tetap Indonesia |
+| README | ✅ [README.en.md](../README.en.md) |
+| `docs/*.md` | ⏳ belum, tetap Indonesia |
+| Halaman NetStat | ✅ (EN/ID sejak awal) |
+
+Teks yang belum diterjemahkan tidak error: ia tetap tampil Indonesia.
+
+## Menambah teks baru (untuk kontributor)
+
+Semua teks ada di `i18n.py` (`MESSAGES["id"]` dan `MESSAGES["en"]`). Pakai `t("kunci", nama=nilai)` (di `hikari_converter.py` aliasnya `_t`). Kunci wajib ada di **kedua** bahasa dengan placeholder `{...}` yang sama; `tests/test_i18n.py` menggagalkan tes kalau tidak. Modul baru yang diimpor `hikari_converter.py` harus masuk `RUNTIME_PY` di `packaging/openwrt/build_ipk.py` agar ikut paket `.ipk`.

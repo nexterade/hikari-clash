@@ -7,6 +7,8 @@ satu template → siap pakai di **Box for Root**, **Nikki**, dan **OpenClash**
 
 <sub>Sebelumnya bernama *Hikari Subclash* / Hikari-SC.</sub>
 
+**Bahasa Indonesia** · [English](README.en.md)
+
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![Core](https://img.shields.io/badge/Core-Mihomo%20%E2%89%A5%201.19-7c3aed)
 ![Platform](https://img.shields.io/badge/Platform-Box%20%7C%20Nikki%20%7C%20OpenClash-ec4899)
@@ -162,6 +164,7 @@ Opsional, konversi `.mrs` (menu 5 → 1) butuh zstd. Python 3.14+ sudah bawaan; 
 ```text
 hikari-clash/
 ├── hikari_converter.py          # Script utama (menu & generator)
+├── i18n.py                      # Bahasa CLI (Indonesia / English)
 ├── sub2yaml.py                  # Subscription ➜ YAML Clash (free node)
 ├── bugtest.py                   # Uji Bug: kandidat SNI/Host/Address/Phantom atau mode Lazy ➜ tes TCP / Mihomo / V2Ray ➜ varian lolos
 ├── VERSION  CHANGELOG.md        # Versi aplikasi (SemVer) & riwayat perubahan
@@ -193,6 +196,7 @@ python3 hikari_converter.py
 [4] Validasi / Audit Config ← cek template untuk ketiga platform
 [5] Miscellaneous           ← converter .mrs, tester config / node / route, sniffer only
 [6] Box Utilities           ← (root) start/stop/restart Box, pasang & ganti config, dashboard, log
+[L] Bahasa / Language       ← ganti bahasa CLI (Indonesia / English)
 ────────────────────────────
 [Q] Exit
 ```
@@ -235,6 +239,7 @@ Lalu buka `http://127.0.0.1:9099/` di browser HP. Konfigurasi, cara kerja klasif
 | [docs/usage.md](docs/usage.md) | Alur Convert, Regenerate, Clash ➜ URI, Edit Configuration (port, template, DNS, emoji) |
 | [docs/bugtest.md](docs/bugtest.md) | Uji Bug / Custom: tes banyak SNI · Host · Address sekaligus, mode Lazy (otomatis semua metode), Phantom, mode TCP / Mihomo / V2Ray, keluaran |
 | [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan per versi aplikasi (SemVer) |
+| [docs/language.md](docs/language.md) | Bahasa CLI: cara ganti, status terjemahan, cara menambah teks |
 | [docs/sub2yaml.md](docs/sub2yaml.md) | Free node: impor ke ☘️ FREE NODE dan `sub2yaml.py` |
 | [docs/misc-tools.md](docs/misc-tools.md) | Menu 5: converter `.mrs`, tester config / node / route |
 | [docs/sniffer.md](docs/sniffer.md) | Sniffer Only: config pengintai koneksi + inspector + penangkap path HTTP (bug catcher) |
@@ -254,6 +259,7 @@ Lalu buka `http://127.0.0.1:9099/` di browser HP. Konfigurasi, cara kerja klasif
 ## 🗺️ Roadmap
 
 - [x] Tester config + `mihomo -t` lokal (menu 5 → 2) · [ ] Uji otomatis dengan core asli di CI
+- [x] Menu utama CLI berbahasa English · [ ] Terjemahkan layar CLI lain dan `docs/`
 - [ ] Overlay platform sebagai file (`platforms/*.yaml`), bukan di dalam kode
 - [ ] Protokol: `ss://`, `hy2://`, TUIC, `xhttp`
 - [ ] Mode non-interaktif (`--platform nikki --input nodes.txt --offline`)

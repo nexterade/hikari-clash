@@ -587,12 +587,14 @@ class RegenerateAndMenu(unittest.TestCase):
     def test_main_menu_layout(self):
         import io, contextlib
         src = h.read_text(os.path.join(ROOT, "hikari_converter.py"))
-        self.assertIn('[5]{C.RESET} Miscellaneous', src)
-        self.assertNotIn('[6]{C.RESET} Miscellaneous', src)
+        self.assertIn("[5]{C.RESET} {_t('menu.misc')}", src)                       # teks lewat i18n (0.24.0)
+        self.assertNotIn("[6]{C.RESET} {_t('menu.misc')}", src)
+        self.assertEqual(h._t("menu.misc"), "Miscellaneous")
         self.assertNotIn('Tools Ruleset', src)                                    # fitur padatkan port-games dihapus
         self.assertNotIn('def feature_tools', src)
         self.assertNotIn('compact_port_payload', src)
-        self.assertIn('[Q]{C.RESET} Exit', src)
+        self.assertIn("[Q]{C.RESET} {_t('menu.exit')}", src)
+        self.assertEqual(h._t("menu.exit"), "Exit")
         self.assertNotIn("(converter .mrs, tester config/node/route)", src)       # komentar dihapus
 
 

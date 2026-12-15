@@ -22,6 +22,8 @@ import unicodedata
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from banner import banner as _show_banner
+import i18n
+from i18n import t as _t
 
 try:
     import yaml
@@ -228,7 +230,7 @@ def isp_for_operator(operator):
 
 def load_settings():
     """{'isp': id, 'isp_fields': [...]} dari settings.json; nilai tidak valid -> default."""
-    cfg = {"isp": "none", "isp_fields": [], "operator": ""}
+    cfg = {"isp": "none", "isp_fields": [], "operator": "", "lang": ""}
     try:
         data = json.loads(read_text(SETTINGS_PATH))
     except (OSError, ValueError):
@@ -241,6 +243,7 @@ def load_settings():
             cfg["isp_fields"] = [f for f in fl if f in ISP_FIELD_CHOICES]
         if isinstance(data.get("operator"), str):
             cfg["operator"] = safe_name(data["operator"])      # operator terakhir yang dipakai saat generate
+        cfg["lang"] = i18n.normalize(data.get("lang")) or ""  # bahasa antarmuka (id/en); kosong = default
     return cfg
 
 
@@ -336,7 +339,8 @@ def ask_choice(prompt, valid, default=None, cancel=()):
             return str(default).lower()
         if raw in ok_set or raw in stop:
             return raw
-        err(f"Pilihan '{truncate(raw, 20)}' tidak valid. Pilih: " + ", ".join(sorted(ok_set | stop)) + ("" if default is None else " (atau Enter)") + ".")
+        err(_t("ask.invalid_choice", raw=truncate(raw, 20), opts=", ".join(sorted(ok_set | stop)),
+               enter="" if default is None else _t("ask.or_enter")))
 
 
 def ask_yn(prompt, default=False):
@@ -349,11 +353,11 @@ def ask_yn(prompt, default=False):
             return True
         if raw in ("n", "t", "tidak", "no"):
             return False
-        err(f"'{truncate(raw, 20)}' bukan jawaban y/n.")
+        err(_t("ask.not_yn", raw=truncate(raw, 20)))
 
 
-def pause(msg="Tekan Enter untuk kembali..."):
-    ask(f"\n{C.DIM}{msg}{C.RESET}")
+def pause(msg=None):
+    ask(f"\n{C.DIM}{msg or _t('ask.pause')}{C.RESET}")
 
 
 def ok(msg):   print(f"{C.GREEN}✓{C.RESET} {msg}")
@@ -4898,7 +4902,32 @@ def feature_box_menu():
             _box_tools(bx, info)
 
 
+def feature_language_menu():
+    """Ganti bahasa antarmuka (Indonesia / English); pilihan disimpan di settings.json."""
+    clear_screen(); banner(); section(_t("lang.title"))
+    print(f"  {C.DIM}{_t('lang.current', name=i18n.LANG_NAMES[i18n.get_lang()])}{C.RESET}")
+    for n, code in enumerate(i18n.LANGS, 1):
+        mark = f" {C.GREEN}✓{C.RESET}" if code == i18n.get_lang() else ""
+        print(f"  {C.CYAN}[{n}]{C.RESET} {i18n.LANG_NAMES[code]}{mark}")
+    print(sep(50))
+    pilih = ask_choice(f"{C.YELLOW}{_t('lang.prompt')}{C.RESET} ", [str(n) for n in range(1, len(i18n.LANGS) + 1)],
+                       default=str(i18n.LANGS.index(i18n.get_lang()) + 1))
+    code = i18n.LANGS[int(pilih) - 1]
+    envl = os.environ.get("HIKARI_LANG", "").strip()
+    try:
+        save_settings({"lang": code})
+    except OSError as e:
+        warn(_t("lang.save_failed", err=e))
+    if i18n.env_lang():
+        warn(_t("lang.env_note", val=envl))
+    else:
+        i18n.set_lang(code)
+    ok(_t("lang.changed", name=i18n.LANG_NAMES[i18n.get_lang()]))
+    time.sleep(0.8)
+
+
 def main():
+    i18n.init(load_settings().get("lang"))
     ensure_emoji_file()
     startup_notes = migrate_legacy_layout()
     load_emoji_cfg()
@@ -4907,39 +4936,41 @@ def main():
     try:
         prepare_dirs()
     except OSError as e:
-        err(f"Tidak bisa membuat folder hasil/: {e}")
-        print("  Pindahkan folder script ke /storage/emulated/0/ (jalankan `termux-setup-storage` dulu).")
+        err(_t("start.mkdir_failed", err=e))
+        print("  " + _t("start.mkdir_hint"))
         sys.exit(1)
     while True:
-        clear_screen(); banner(info="full"); section("MENU UTAMA")
+        clear_screen(); banner(info="full"); section(_t("menu.title"))
         for n in startup_notes:
             warn(n)
-        print(f"  {C.CYAN}[1]{C.RESET} Convert")
-        print(f"  {C.CYAN}[2]{C.RESET} Edit Configuration")
-        print(f"  {C.CYAN}[3]{C.RESET} Check Status")
-        print(f"  {C.CYAN}[4]{C.RESET} Validasi / Audit Config")
-        print(f"  {C.CYAN}[5]{C.RESET} Miscellaneous")
+        print(f"  {C.CYAN}[1]{C.RESET} {_t('menu.convert')}")
+        print(f"  {C.CYAN}[2]{C.RESET} {_t('menu.edit')}")
+        print(f"  {C.CYAN}[3]{C.RESET} {_t('menu.status')}")
+        print(f"  {C.CYAN}[4]{C.RESET} {_t('menu.validate')}")
+        print(f"  {C.CYAN}[5]{C.RESET} {_t('menu.misc')}")
         if not is_openwrt():
-            print(f"  {C.CYAN}[6]{C.RESET} Box Utilities {C.DIM}(root: start/stop, pasang config, dashboard){C.RESET}")
+            print(f"  {C.CYAN}[6]{C.RESET} {_t('menu.box')} {C.DIM}{_t('menu.box_hint')}{C.RESET}")
+        print(f"  {C.CYAN}[L]{C.RESET} {_t('menu.language')}")
         print(sep(50))
-        print(f"  {C.RED}[Q]{C.RESET} Exit")
+        print(f"  {C.RED}[Q]{C.RESET} {_t('menu.exit')}")
         print(sep(50))
-        pilihan = ask(f"{C.YELLOW}Pilih menu ❯{C.RESET} ").strip().lower()
+        pilihan = ask(f"{C.YELLOW}{_t('menu.prompt')}{C.RESET} ").strip().lower()
         if pilihan == "1":   feature_convert_menu()
         elif pilihan == "2": feature_edit_config()
         elif pilihan == "3": feature_check_status()
         elif pilihan == "4": feature_validate()
         elif pilihan == "5": feature_misc_menu()
         elif pilihan == "6" and not is_openwrt(): feature_box_menu()
+        elif pilihan == "l": feature_language_menu()
         elif pilihan == "q":
-            clear_screen(); print(f"\n  {C.GREEN}Terima kasih sudah pakai Hikari /.CLASH!{C.RESET}\n"); sys.exit(0)
+            clear_screen(); print(f"\n  {C.GREEN}{_t('bye.thanks')}{C.RESET}\n"); sys.exit(0)
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8)
+            err(_t("menu.invalid")); time.sleep(0.8)
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print(f"\n\n  {C.RED}Program dihentikan.{C.RESET}\n")
+        print(f"\n\n  {C.RED}{_t('bye.stopped')}{C.RESET}\n")
         sys.exit(0)

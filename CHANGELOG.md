@@ -3,6 +3,17 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.24.0] - 2026-12-15
+
+### Ditambahkan
+- **Bahasa antarmuka Indonesia / English** (tahap 1). Menu utama punya `[L] Bahasa / Language`; pilihan disimpan di `settings.json`. Env `HIKARI_LANG=en` menimpa pilihan tersimpan untuk sesi itu. Default tetap Indonesia.
+- Modul `i18n.py` (`t("kunci")`): teks yang belum diterjemahkan jatuh ke Indonesia, jadi tidak ada layar yang rusak selama migrasi bertahap.
+- `README.en.md` (README lengkap berbahasa Inggris) dan `docs/language.md` (cara ganti, status terjemahan, cara menambah teks). Link bahasa di bagian atas kedua README.
+
+### Diubah
+- Menu utama, pesan keluar/awal, dan pesan input umum (pilihan tidak valid, jawaban y/n, "Tekan Enter") mengikuti bahasa terpilih. Layar lain (Convert, Edit Configuration, Uji Bug, Box Utilities, Misc) dan `docs/` masih Indonesia.
+- Paket `.ipk` hikari-clash ikut menyertakan `i18n.py`.
+
 ## [0.23.0] - 2026-12-14
 
 ### Diubah
