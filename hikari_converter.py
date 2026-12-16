@@ -179,7 +179,7 @@ def ask_platform(with_all=False, note=""):
     menu = platform_menu()
     legend = "  ".join(f"{C.CYAN}[{k.upper()}]{C.RESET} {name}" for k, _, name in menu)
     if with_all:
-        legend += f"  {C.CYAN}[A]{C.RESET} Semua"
+        legend += f"  {C.CYAN}[A]{C.RESET} {_t('ap.all')}"
     print(f"\n  {legend}{note}" if with_all else f"  {legend}{note}")
     valid = [k for k, _, _ in menu] + (["a"] if with_all else [])
     default = "a" if with_all else default_platform_key()
@@ -1239,7 +1239,7 @@ def dns_leak_audit(cfg, platform=None):
 
 def print_issues(issues):
     if not issues:
-        ok("Validasi: tidak ada masalah.")
+        ok(_t("pi.none"))
         return
     for lvl, msg in issues:
         (err if lvl == "ERR" else warn)(msg)
@@ -2167,7 +2167,7 @@ def _uri_history_pick():
     """Daftar riwayat -> pilih nomor (atau ketik path). Return daftar link atau None."""
     items = uri_history_list()
     if not items:
-        warn("Belum ada riwayat paste."); return None
+        warn(_t("ul.no_hist")); return None
     rows = []
     for path, mt in items:
         try:
@@ -2182,24 +2182,24 @@ def _uri_history_pick():
                     first = str(n["name"]); break
             except Exception:
                 continue
-        rows.append((f"{time.strftime('%d-%m %H:%M', time.localtime(mt))} · {len(uris)} link"
+        rows.append((_t("ul.hist_row", when=time.strftime('%d-%m %H:%M', time.localtime(mt)), n=len(uris))
                      + (f" · {truncate(first, 26)}" if first else ""), path))
     if not rows:
-        warn("Riwayat kosong."); return None
-    chosen = _pick_file(rows, "Pilih nomor riwayat, atau ketik path .txt")
+        warn(_t("ul.hist_empty")); return None
+    chosen = _pick_file(rows, _t("ul.hist_pick"))
     if not chosen:
         return None
     try:
         uris, _ = read_uri_file(chosen)
     except (OSError, ValueError) as e:
-        err(f"Gagal baca: {e}"); return None
+        err(_t("ul.read_fail", e=e)); return None
     return uris or None
 
 
 def _collect_uri_lines(prompt_lines):
     """Seperti _collect_lines, tapi satu baris boleh berupa perintah: `terakhir`, `riwayat`, atau path file .txt;
     hasilnya digabung dengan baris yang dipaste. Return daftar baris, atau None bila `batal`."""
-    for ln in list(prompt_lines) + [URI_HINT]:
+    for ln in list(prompt_lines) + [_t("ul.hint")]:
         print(f"  {C.DIM}{ln}{C.RESET}")
     print(sep(50) + "\n")
     lines = []
@@ -2209,38 +2209,38 @@ def _collect_uri_lines(prompt_lines):
         except EOFError:
             break
         t, low = s.strip(), s.strip().lower()
-        if low in ("batal", "batalkan"):
+        if low in ("batal", "batalkan", "cancel"):
             return None
         if t == "":
             break
         if low in ("terakhir", "last"):
             items = uri_history_list()
             if not items:
-                warn("Belum ada riwayat paste."); continue
+                warn(_t("ul.no_hist")); continue
             try:
                 uris, _ = read_uri_file(items[0][0])
             except (OSError, ValueError) as e:
-                err(f"Gagal baca riwayat: {e}"); continue
+                err(_t("ul.hist_fail", e=e)); continue
             lines += uris
-            ok(f"{len(uris)} link dari paste terakhir. Enter untuk lanjut, atau tambah lagi.")
+            ok(_t("ul.n_last", n=len(uris)))
             continue
         if low in ("riwayat", "history"):
             got = _uri_history_pick()
             if got:
                 lines += got
-                ok(f"{len(got)} link dari riwayat. Enter untuk lanjut, atau tambah lagi.")
+                ok(_t("ul.n_hist", n=len(got)))
             continue
         cand = os.path.expanduser(t.strip("'\""))
         if "://" not in t and (os.path.isfile(cand) or cand.lower().endswith((".txt", ".list", ".lst"))):
             try:
                 uris, skipped = read_uri_file(cand)
             except (OSError, ValueError) as e:
-                err(f"Gagal baca file: {e}"); continue
+                err(_t("ul.file_fail", e=e)); continue
             if not uris:
-                warn("Tidak ada link URI di file itu."); continue
+                warn(_t("ul.no_uri")); continue
             lines += uris
-            ok(f"{len(uris)} link dari {os.path.basename(cand)}" + (f" ({skipped} baris lain dilewati)" if skipped else "")
-               + ". Enter untuk lanjut, atau tambah lagi.")
+            ok(_t("ul.n_file", n=len(uris), name=os.path.basename(cand)) + (_t("ul.skipped", n=skipped) if skipped else "")
+               + _t("ul.more"))
             continue
         lines.append(s)
     return lines
@@ -2248,13 +2248,12 @@ def _collect_uri_lines(prompt_lines):
 
 def feature_convert_to_clash():
     print()
-    section("Masukkan node (Format URI)")
-    lines = _collect_uri_lines(["Paste vless:// atau vmess:// atau trojan:// (satu per baris).",
-                                "Tekan Enter 2x untuk selesai.", "Ketik 'batal' untuk kembali ke menu."])
+    section(_t("cv.enter_nodes"))
+    lines = _collect_uri_lines([_t("cv.paste1"), _t("cv.paste2"), _t("cv.paste3")])
     if lines is None:
         return
     if not lines:
-        err("Tidak ada input."); time.sleep(1.2); return
+        err(_t("cv.no_input")); time.sleep(1.2); return
     uri_history_save(lines)         # supaya lain kali cukup ketik `terakhir` / `riwayat`
 
     extra = []          # [(node, deskripsi)] varian lolos dari Uji Bug (aksi [U]); ikut diproses saat [L]
@@ -2271,38 +2270,38 @@ def feature_convert_to_clash():
                 invalid.append((i, ln.strip(), str(e)))
 
         clear_screen(); banner()
-        section(f"Preview Input ({len(valid)} Valid, {len(invalid)} Gagal" + (f", +{len(extra)} Varian" if extra else "") + ")")
+        section(_t("cv.preview", v=len(valid), i=len(invalid), x=(_t("cv.variants_suffix", n=len(extra)) if extra else "")))
         if valid or extra:
-            print(f"  {C.BOLD}{'No':<4} | {'Tipe':<7} | {'Nama Node':<20} | {'Server'}{C.RESET}")
+            print(f"  {C.BOLD}{'No':<4} | {_t('cv.h_type'):<7} | {_t('cv.h_name'):<20} | {'Server'}{C.RESET}")
             print(f"  {C.GRAY}{'-'*4}-+-{'-'*7}-+-{'-'*20}-+-{'-'*15}{C.RESET}")
             for idx, p in enumerate(valid, 1):
                 print(f"  {C.CYAN}{idx:<4}{C.RESET} | {p['type'].upper():<7} | "
                       f"{truncate(str(p['name']), 20):<20} | {C.DIM}{truncate(str(p['server']), 15)}{C.RESET}")
             for k, (p, desc) in enumerate(extra, len(valid) + 1):
-                print(f"  {C.CYAN}{k:<4}{C.RESET} | {C.MAGENTA}{'VARIAN':<7}{C.RESET} | "
+                print(f"  {C.CYAN}{k:<4}{C.RESET} | {C.MAGENTA}{_t('cv.variant'):<7}{C.RESET} | "
                       f"{truncate(str(p['name']), 20):<20} | {C.DIM}{truncate(str(p['server']), 15)}{C.RESET}")
                 print(f"  {C.DIM}{'':<4}   ↳ {truncate(desc, 40)}{C.RESET}")
         for i, ln, reason in invalid:
-            print(f"  {C.RED}✗ baris {i+1}{C.RESET} {C.DIM}{truncate(ln, 28)}{C.RESET} → {reason}")
+            print(f"  {C.RED}✗ {_t('cv.line_n', n=i+1)}{C.RESET} {C.DIM}{truncate(ln, 28)}{C.RESET} → {reason}")
 
         print()
-        section("Aksi")
-        print(f"  {C.YELLOW}[T]{C.RESET} Tambah node lain")
-        print(f"  {C.YELLOW}[H]{C.RESET} Hapus node (nomor, mis: 1 atau 1,3)")
-        print(f"  {C.CYAN}[U]{C.RESET} Uji bug / custom SNI · Host · Address {C.DIM}(banyak sekaligus){C.RESET}")
-        print(f"  {C.GREEN}[L]{C.RESET} Lanjut Proses")
-        print(f"  {C.RED}[B]{C.RESET} Batal / Kembali ke Menu")
+        section(_t("cv.actions"))
+        print(f"  {C.YELLOW}[T]{C.RESET} {_t('cv.a_add')}")
+        print(f"  {C.YELLOW}[H]{C.RESET} {_t('cv.a_del')}")
+        print(f"  {C.CYAN}[U]{C.RESET} {_t('cv.a_test')} {C.DIM}{_t('cv.a_test_h')}{C.RESET}")
+        print(f"  {C.GREEN}[L]{C.RESET} {_t('cv.a_go')}")
+        print(f"  {C.RED}[B]{C.RESET} {_t('cv.a_cancel')}")
         print(sep(50))
-        aksi = ask(f"{C.YELLOW}Pilih Aksi ❯{C.RESET} ").strip().lower()
+        aksi = ask(f"{C.YELLOW}{_t('cv.a_prompt')}{C.RESET} ").strip().lower()
 
         if aksi == "l":
             if valid or extra:
                 uri_history_save(lines)             # daftar akhir (setelah tambah/hapus) juga masuk riwayat
                 break
-            warn("Belum ada node valid."); time.sleep(1.2)
+            warn(_t("cv.no_valid")); time.sleep(1.2)
         elif aksi == "u":
             if not valid:
-                warn("Belum ada node valid untuk diuji."); time.sleep(1.2); continue
+                warn(_t("cv.no_valid_test")); time.sleep(1.2); continue
             res = feature_bugtest(valid)
             if res:
                 gone = {valid[i]["_orig_idx"] for i in res["drop"]}
@@ -2311,25 +2310,24 @@ def feature_convert_to_clash():
         elif aksi == "b":
             return
         elif aksi == "t":
-            print(); section("Tambah Node Lagi")
-            more = _collect_uri_lines(["Paste tautan baru (satu per baris).", "Enter kosong = selesai.",
-                                       "Ketik 'batalkan' untuk batal nambah."])
+            print(); section(_t("cv.add_title"))
+            more = _collect_uri_lines([_t("cv.add1"), _t("cv.add2"), _t("cv.add3")])
             if more:
                 lines += more
         elif aksi == "h":
-            raw = ask("  Nomor yang mau dihapus ❯ ").strip()
+            raw = ask(_t("cv.del_prompt")).strip()
             try:
                 nums = [int(x) for x in raw.split(",") if x.strip()]
             except ValueError:
-                err("Input tidak valid."); time.sleep(1.2); continue
+                err(_t("common.invalid_input")); time.sleep(1.2); continue
             gone = {valid[n - 1]["_orig_idx"] for n in nums if 1 <= n <= len(valid)}
             lines = [ln for i, ln in enumerate(lines) if i not in gone]
             gone_x = {n - len(valid) - 1 for n in nums if len(valid) < n <= len(valid) + len(extra)}
             extra = [e for i, e in enumerate(extra) if i not in gone_x]
             if not any(ln.strip() for ln in lines) and not extra:
-                err("Semua tautan dihapus. Kembali ke menu."); time.sleep(1.2); return
+                err(_t("cv.all_deleted")); time.sleep(1.2); return
         else:
-            err("Aksi tidak dikenal."); time.sleep(0.8)
+            err(_t("cv.unknown_action")); time.sleep(0.8)
 
     proxies = [{k: v for k, v in p.items() if k != "_orig_idx"} for p in valid] + [dict(p) for p, _ in extra]
     n_emoji = apply_emoji(proxies)
@@ -2342,46 +2340,47 @@ def _ask_operator(default=None):
     print(); section("Operator / ISP")
     multi = template_is_multi()
     if multi:
-        print(f"  {C.DIM}Menentukan folder node (proxy/<operator>/). Config-nya satu untuk semua operator (config.yaml).{C.RESET}")
+        print(f"  {C.DIM}{_t('op.hint_multi')}{C.RESET}")
     else:
-        print(f"  {C.DIM}Menentukan nama file (<operator>.yaml) dan folder provider (proxy/<operator>/).{C.RESET}")
+        print(f"  {C.DIM}{_t('op.hint_single')}{C.RESET}")
     keys = list(OPERATORS)
     for i, k in enumerate(keys, 1):
-        extra = f"  {C.DIM}(+DNS {', '.join(ISP_PROFILES['xl']['ips'])} di Nikki/OpenClash){C.RESET}" if k == "xl" and not multi else ""
+        extra = f"  {C.DIM}{_t('op.dns_extra', ips=', '.join(ISP_PROFILES['xl']['ips']))}{C.RESET}" if k == "xl" and not multi else ""
         print(f"  {C.CYAN}[{i}]{C.RESET} {OPERATORS[k]:<10}{C.DIM}→ {f'proxy/{k}/' if multi else k + '.yaml'}{C.RESET}{extra}")
     if not multi:
-        print(f"  {C.CYAN}[{len(keys) + 1}]{C.RESET} Lainnya    {C.DIM}(ketik nama sendiri){C.RESET}")
+        print(f"  {C.CYAN}[{len(keys) + 1}]{C.RESET} {_t('op.other'):<11}{C.DIM}{_t('op.type_own')}{C.RESET}")
     print(sep(50))
-    hint = f"Enter = {default}" if default else "wajib diisi"
+    hint = f"Enter = {default}" if default else _t("op.required")
     while True:
         raw = ask(f"{C.YELLOW}Operator ({hint}) ❯{C.RESET} ").strip()
         if not raw:
             if default:
                 return default
-            err("Operator wajib diisi (nomor atau nama)."); continue
+            err(_t("op.must")); continue
         if raw.isdigit():
             n = int(raw)
             if 1 <= n <= len(keys):
                 return keys[n - 1]
             if n == len(keys) + 1 and not multi:
-                name = safe_name(ask("  Nama operator (huruf/angka) ❯ "))
+                name = safe_name(ask(_t("op.name_prompt")))
                 if name:
                     return name
-                err("Nama tidak valid."); continue
-            err("Nomor di luar daftar."); continue
+                err(_t("op.bad_name")); continue
+            err(_t("em.out_of_range")); continue
         name = safe_name(raw)
         if multi and name not in OPERATORS:
-            err(f"Operator '{truncate(raw, 20)}' tidak ada di template (pilih: {', '.join(OPERATORS)})."); continue
+            err(_t("op.not_in_tpl", raw=truncate(raw, 20), opts=', '.join(OPERATORS))); continue
         if name and name == raw.strip().lower().replace(" ", "-"):
             return name
-        err(f"Nama '{truncate(raw, 20)}' tidak valid (hanya huruf, angka, . _ -).")
+        err(_t("op.bad_name2", raw=truncate(raw, 20)))
 
 
-def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=None, source_path=None, node_label="node baru",
+def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=None, source_path=None, node_label=None,
                          default_operator=None):
     """Pilih output/target/operator/mode → setup_full_config → laporan. Dipakai Convert (node baru) dan Regenerate (node tersimpan).
     default_*: nilai saat Enter. source_path: file provider asal node; kalau sama dengan target, tidak ditanya timpa/tambah."""
-    print(); section("Pilih Output Config")
+    node_label = node_label or _t("gen.lbl_new")
+    print(); section(_t("gen.out_title"))
     out_label = {"box": "Config for Box (Android)", "nikki": "Config for Nikki (OpenWrt)", "openclash": "Config for OpenClash (OpenWrt)"}
     platform = {}
     for k, pid, _ in platform_menu():
@@ -2390,14 +2389,14 @@ def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=N
     print(sep(50))
     dflt = default_plat[0] if default_plat and default_plat[0] in platform else None
     plat_hint = f", Enter={dflt.upper()}" if dflt else ""
-    raw = ask_choice(f"{C.YELLOW}Pilih ({'/'.join(k.upper() for k in platform)}{plat_hint}) ❯{C.RESET} ", platform, default=dflt)
+    raw = ask_choice(f"{C.YELLOW}{_t('gen.choose_plat', letters='/'.join(k.upper() for k in platform), hint=plat_hint)}{C.RESET} ", platform, default=dflt)
     plat = platform[raw]
 
-    print(); section("Pilih Target Provider")
+    print(); section(_t("gen.target_title"))
     print(f"  {C.CYAN}[1]{C.RESET} active.yaml\n  {C.CYAN}[2]{C.RESET} trial.yaml")
     print(sep(50))
     tgt_hint = f", Enter={'1' if default_target == 'active.yaml' else '2'}" if default_target else ""
-    c = ask_choice(f"{C.YELLOW}Pilih (1/2{tgt_hint}) ❯{C.RESET} ", ("1", "2"),
+    c = ask_choice(f"{C.YELLOW}{_t('gen.choose_12', hint=tgt_hint)}{C.RESET} ", ("1", "2"),
                    default=("1" if default_target == "active.yaml" else "2") if default_target else None)
     target_name = "active.yaml" if c == "1" else "trial.yaml"
 
@@ -2414,30 +2413,30 @@ def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=N
     write_mode = "replace"
     if existing:
         print()
-        warn(f"{operator}/{target_name} sudah berisi {len(existing)} node.")
-        print(f"  {C.CYAN}[1]{C.RESET} Ganti (timpa)   {C.CYAN}[2]{C.RESET} Tambahkan ke yang lama")
-        write_mode = "append" if ask_choice(f"{C.YELLOW}Pilih (1/2) ❯{C.RESET} ", ("1", "2")) == "2" else "replace"
+        warn(_t("gen.exists", op=operator, tgt=target_name, n=len(existing)))
+        print(f"  {C.CYAN}[1]{C.RESET} {_t('gen.replace')}   {C.CYAN}[2]{C.RESET} {_t('dns.append')}")
+        write_mode = "append" if ask_choice(f"{C.YELLOW}{_t('gen.choose_12b')}{C.RESET} ", ("1", "2")) == "2" else "replace"
 
     print(); section("Mode Rule-Provider")
-    print(f"  {C.CYAN}[1]{C.RESET} Ikuti template {C.DIM}(http: auto-update dari GitHub){C.RESET}")
-    print(f"  {C.CYAN}[2]{C.RESET} Offline        {C.DIM}(file lokal saja, tanpa update){C.RESET}")
-    provider_mode = "offline" if ask_choice(f"{C.YELLOW}Pilih (1/2, Enter=1) ❯{C.RESET} ", ("1", "2"), default="1") == "2" else "template"
+    print(f"  {C.CYAN}[1]{C.RESET} {_t('gen.rp_follow'):<15}{C.DIM}{_t('gen.rp1h')}{C.RESET}")
+    print(f"  {C.CYAN}[2]{C.RESET} {'Offline':<15}{C.DIM}{_t('gen.rp2h')}{C.RESET}")
+    provider_mode = "offline" if ask_choice(f"{C.YELLOW}{_t('gen.choose_12d1')}{C.RESET} ", ("1", "2"), default="1") == "2" else "template"
 
     print(); section("Secret Dashboard")
     tpl_secret = _template_secret()
-    print(f"  {C.CYAN}[1]{C.RESET} Ikuti template {C.DIM}(sekarang: {tpl_secret or 'kosong'}){C.RESET}")
-    print(f"  {C.CYAN}[2]{C.RESET} Acak           {C.DIM}(dibuat otomatis, ditampilkan setelah generate){C.RESET}")
-    secret_mode = "random" if ask_choice(f"{C.YELLOW}Pilih (1/2, Enter=1) ❯{C.RESET} ", ("1", "2"), default="1") == "2" else "template"
+    print(f"  {C.CYAN}[1]{C.RESET} {_t('gen.rp_follow'):<15}{C.DIM}{_t('gen.s_now', cur=tpl_secret or _t('ec.empty'))}{C.RESET}")
+    print(f"  {C.CYAN}[2]{C.RESET} {_t('gen.s_random'):<15}{C.DIM}{_t('gen.s_random_h')}{C.RESET}")
+    secret_mode = "random" if ask_choice(f"{C.YELLOW}{_t('gen.choose_12d1')}{C.RESET} ", ("1", "2"), default="1") == "2" else "template"
 
     print()
-    spinner("Membangun & memvalidasi config", 0.5)
+    spinner(_t("gen.building"), 0.5)
     out_dir, notes, issues, error = setup_full_config(proxies, target_name, plat, provider_mode, write_mode, secret_mode,
                                                       isp_for_operator(operator), operator)
     if error:
-        err(f"Gagal: {error}\n"); pause(); return
+        err(_t("common.failed", e=error) + "\n"); pause(); return
 
     cfg_name = config_filename(operator, template_is_multi())
-    ok(f"Config {P['label']} siap di:\n  {C.BOLD}{C.CYAN}{out_dir}/{C.RESET}")
+    ok(_t("gen.ready", label=P['label'], path=f"{C.BOLD}{C.CYAN}{out_dir}/{C.RESET}"))
     print(f"  {C.DIM}├── {cfg_name}{C.RESET}")
     print(f"  {C.DIM}├── {P['proxy_dir']}/{operator}/{target_name} ({len(proxies)} {node_label}){C.RESET}")
     print(f"  {C.DIM}└── {P['rule_dir']}/{C.RESET}\n")
@@ -2447,36 +2446,36 @@ def _generate_and_report(proxies, n_emoji=0, default_plat=None, default_target=N
     print_issues(issues)
     if not n_emoji:
         ecfg = load_emoji_cfg()
-        why = "fitur emoji OFF (Edit Configuration → Emoji Node)" if not ecfg["enabled"] else "semua nama node sudah diawali emoji"
-        print(f"\n  {C.DIM}Emoji tidak ditambahkan: {why}.{C.RESET}")
+        why = _t("gen.emoji_off") if not ecfg["enabled"] else _t("gen.emoji_all")
+        print(f"\n  {C.DIM}{_t('gen.emoji_skipped', why=why)}{C.RESET}")
     if n_emoji:
-        print(f"\n  {C.DIM}Nama node (emoji sesuai metode, ubah di Edit Configuration → Emoji Node):{C.RESET}")
+        print(f"\n  {C.DIM}{_t('gen.emoji_names')}{C.RESET}")
         for p in proxies[:10]:
             print(f"    {p['name']}")
         if len(proxies) > 10:
-            print(f"    {C.DIM}... +{len(proxies) - 10} lainnya{C.RESET}")
+            print(f"    {C.DIM}{_t('gen.more', n=len(proxies) - 10)}{C.RESET}")
     secret = yaml.safe_load(read_text(os.path.join(out_dir, cfg_name))).get("secret")
-    print(f"\n  Dashboard secret : {C.BOLD}{secret if secret else '(kosong)'}{C.RESET}")
+    print(f"\n  Dashboard secret : {C.BOLD}{secret if secret else _t('gen.secret_empty')}{C.RESET}")
 
     print()
     if plat == "box":
-        print(f"{C.YELLOW}💡 BOX ANDROID:{C.RESET} copy SEMUA isi folder di atas ke {C.BOLD}/data/adb/box/clash/{C.RESET}")
+        print(f"{C.YELLOW}💡 BOX ANDROID:{C.RESET} {_t('gen.box_copy', path=f'{C.BOLD}/data/adb/box/clash/{C.RESET}')}")
         if cfg_name != "config.yaml":
-            print(f"   {C.DIM}Kalau Box-mu membaca config.yaml, salin/ganti nama {cfg_name} jadi config.yaml.{C.RESET}")
+            print(f"   {C.DIM}{_t('gen.box_rename', name=cfg_name)}{C.RESET}")
     elif plat == "nikki":
         print(f"{C.YELLOW}💡 NIKKI:{C.RESET}")
         print(f"   1. {C.BOLD}{cfg_name}{C.RESET} → {C.BOLD}/etc/nikki/profiles/{C.RESET}")
-        print(f"   2. folder {C.BOLD}proxy/{C.RESET} & {C.BOLD}ruleset/{C.RESET} → {C.BOLD}{NIKKI_RUN_DIR}/{C.RESET}")
+        print(f"   2. {_t('gen.folders', a=f'{C.BOLD}proxy/{C.RESET}', b=f'{C.BOLD}ruleset/{C.RESET}', c=f'{C.BOLD}{NIKKI_RUN_DIR}/{C.RESET}')}")
     else:
         print(f"{C.YELLOW}💡 OPENCLASH:{C.RESET}")
         print(f"   1. {C.BOLD}{cfg_name}{C.RESET} → {C.BOLD}/etc/openclash/config/{C.RESET}")
-        print(f"   2. folder {C.BOLD}proxy_provider/{C.RESET} & {C.BOLD}rule_provider/{C.RESET} → {C.BOLD}/etc/openclash/{C.RESET}")
+        print(f"   2. {_t('gen.folders', a=f'{C.BOLD}proxy_provider/{C.RESET}', b=f'{C.BOLD}rule_provider/{C.RESET}', c=f'{C.BOLD}/etc/openclash/{C.RESET}')}")
     if plat == "box":
         bx = _import_tool("boxutil")
-        if bx and bx.can_use_root() and ask_yn(f"\n{C.YELLOW}Pasang ke Box sekarang (root)? (Y/n) ❯{C.RESET} ", default=True):
+        if bx and bx.can_use_root() and ask_yn(f"\n{C.YELLOW}{_t('gen.install_box')}{C.RESET} ", default=True):
             box_install_flow(out_dir, operator)
             return
-    pause("Tekan Enter untuk kembali ke menu...")
+    pause(_t("common.back_menu"))
 
 
 # =====================================================================
@@ -2513,23 +2512,23 @@ def regenerate_all(sources):
 
 
 def feature_regenerate():
-    clear_screen(); banner(); section("Regenerate dari Node Tersimpan")
+    clear_screen(); banner(); section(_t("rg.title"))
     sources = stored_node_sources()
     if not sources:
-        warn("Belum ada node tersimpan di hasil/. Buat dulu lewat Convert → URI ➜ Clash.")
+        warn(_t("rg.none"))
         pause(); return
-    print(f"  {C.DIM}Membangun ulang config (<operator>.yaml) + ruleset dari node yang sudah ada — tanpa paste URI lagi.")
-    print(f"  Berguna setelah mengubah template, DNS, profil ISP, atau emoji/secret.{C.RESET}\n")
+    print(f"  {C.DIM}{_t('rg.l1')}")
+    print(f"  {_t('rg.l2')}{C.RESET}\n")
     for i, (label, fn, _, _, nodes) in enumerate(sources, 1):
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(fn)))
-        print(f"  {C.CYAN}[{i}]{C.RESET} {label:<22} {len(nodes):>3} node  {C.DIM}(diubah {when}){C.RESET}")
-    print(f"  {C.CYAN}[A]{C.RESET} Semua di atas {C.DIM}(pilihan baku: rule-provider & secret ikut template, operator dari folder asal){C.RESET}")
-    print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-    pick = ask_choice(f"{C.YELLOW}Pilih ❯{C.RESET} ", [str(i) for i in range(1, len(sources) + 1)] + ["a"], cancel=("0", ""))
+        print(f"  {C.CYAN}[{i}]{C.RESET} {label:<22} {len(nodes):>3} node  {C.DIM}{_t('rg.changed', when=when)}{C.RESET}")
+    print(f"  {C.CYAN}[A]{C.RESET} {_t('rg.all')} {C.DIM}{_t('rg.all_h')}{C.RESET}")
+    print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+    pick = ask_choice(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ", [str(i) for i in range(1, len(sources) + 1)] + ["a"], cancel=("0", ""))
     if pick in ("", "0"):
         return
     if pick == "a":
-        print(); spinner("Membangun ulang semua config", 0.5)
+        print(); spinner(_t("rg.rebuilding"), 0.5)
         for label, notes, issues, error in regenerate_all(sources):
             if error:
                 err(f"{label}: {error}")
@@ -2538,16 +2537,15 @@ def feature_regenerate():
             for n in notes:
                 print(f"  {C.DIM}• {n}{C.RESET}")
             print_issues(issues)
-        pause("Tekan Enter untuk kembali ke menu...")
+        pause(_t("common.back_menu"))
         return
     label, fn, pid, name, nodes = sources[int(pick) - 1]
     work = [dict(n) for n in nodes]
     while True:
-        print(f"\n  {C.DIM}{len(work)} node dari {label}. Enter = tetap di platform/provider yang sama; "
-              f"pilih platform lain untuk menyalin node ke sana.{C.RESET}")
-        print(f"  {C.CYAN}[U]{C.RESET} Uji bug / custom SNI · Host · Address dulu   "
-              f"{C.GREEN}[L]{C.RESET} Lanjut   {C.RED}[B]{C.RESET} Batal")
-        aksi = ask_choice(f"{C.YELLOW}Pilih (Enter = L) ❯{C.RESET} ", ("u", "l", "b"), default="l")
+        print(f"\n  {C.DIM}{_t('rg.n_from', n=len(work), label=label)}{C.RESET}")
+        print(f"  {C.CYAN}[U]{C.RESET} {_t('rg.test_first')}   "
+              f"{C.GREEN}[L]{C.RESET} {_t('rg.go')}   {C.RED}[B]{C.RESET} {_t('common.cancel')}")
+        aksi = ask_choice(f"{C.YELLOW}{_t('rg.prompt')}{C.RESET} ", ("u", "l", "b"), default="l")
         if aksi == "l":
             break
         if aksi == "b":
@@ -2556,10 +2554,10 @@ def feature_regenerate():
             res = feature_bugtest(work)
             if res:
                 work = [n for i, n in enumerate(work) if i not in res["drop"]] + res["nodes"]
-                clear_screen(); banner(); section("Regenerate dari Node Tersimpan")
-                ok(f"{len(res['nodes'])} varian ditambahkan" + (f", {len(res['drop'])} node asli diganti" if res["drop"] else ""))
+                clear_screen(); banner(); section(_t("rg.title"))
+                ok(_t("rg.variants_added", n=len(res['nodes'])) + (_t("rg.orig_replaced", n=len(res['drop'])) if res["drop"] else ""))
     _generate_and_report(work, apply_emoji(work), default_plat=pid, default_target=name,
-                         source_path=fn, node_label="node dipakai ulang", default_operator=source_operator(label))
+                         source_path=fn, node_label=_t("gen.lbl_reuse"), default_operator=source_operator(label))
 
 
 # =====================================================================
@@ -2579,16 +2577,16 @@ def provider_files():
 
 
 def feature_convert_to_uri():
-    clear_screen(); banner(); section("Convert Clash ke URI")
-    print(f"  {C.CYAN}[1]{C.RESET} Paste Teks YAML langsung")
-    print(f"  {C.CYAN}[2]{C.RESET} Baca dari file hasil generate (hasil/full_config_*/)")
-    print(f"  {C.CYAN}[0]{C.RESET} Batal")
+    clear_screen(); banner(); section(_t("cu.title"))
+    print(f"  {C.CYAN}[1]{C.RESET} {_t('cu.m1')}")
+    print(f"  {C.CYAN}[2]{C.RESET} {_t('cu.m2')}")
+    print(f"  {C.CYAN}[0]{C.RESET} {_t('common.cancel')}")
     print(sep(50))
-    pilihan = ask(f"{C.YELLOW}Pilih (1/2) ❯{C.RESET} ").strip()
+    pilihan = ask(f"{C.YELLOW}{_t('gen.choose_12b')}{C.RESET} ").strip()
     yaml_text = ""
 
     if pilihan == "1":
-        print(f"\n  {C.DIM}Paste isi YAML. Ketik 'selesai' di baris baru untuk memproses.{C.RESET}")
+        print(f"\n  {C.DIM}{_t('cu.paste_yaml')}{C.RESET}")
         print(sep(50) + "\n")
         buf = []
         while True:
@@ -2596,25 +2594,25 @@ def feature_convert_to_uri():
                 s = input()
             except EOFError:
                 break
-            if s.strip().lower() == "selesai":
+            if s.strip().lower() in ("selesai", "done"):
                 break
             buf.append(s)
         yaml_text = "\n".join(buf)
     elif pilihan == "2":
-        print(); section("Pilih File")
+        print(); section(_t("cu.pick_file"))
         files = provider_files()
         if not files:
-            err("Belum ada file provider hasil generate."); pause(); return
+            err(_t("cu.no_files")); pause(); return
         for i, (label, _) in enumerate(files, 1):
             print(f"  {C.CYAN}[{i}]{C.RESET} {label}")
-        print(f"  {C.CYAN}[0]{C.RESET} Batal\n{sep(50)}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.cancel')}\n{sep(50)}")
         while True:
-            idx = ask(f"{C.YELLOW}Pilih nomor file ❯{C.RESET} ").strip()
+            idx = ask(f"{C.YELLOW}{_t('cu.file_prompt')}{C.RESET} ").strip()
             if idx == "0":
                 return
             if idx.isdigit() and 1 <= int(idx) <= len(files):
                 yaml_text = read_text(files[int(idx) - 1][1]); break
-            err("Pilihan tidak valid.")
+            err(_t("common.invalid_choice"))
     else:
         return
 
@@ -2625,13 +2623,13 @@ def feature_convert_to_uri():
         elif isinstance(data, list):
             proxies = data
         else:
-            raise ValueError("Format YAML tidak dikenali.")
+            raise ValueError(_t("cu.fmt"))
     except Exception as e:
-        err(f"Gagal parse YAML: {e}"); pause(); return
+        err(_t("cu.parse_fail", e=e)); pause(); return
     if not proxies:
-        warn("Tidak ada node di dalam file tersebut."); pause(); return
+        warn(_t("cu.no_nodes")); pause(); return
 
-    spinner("Mengkonversi ke URI...", 0.4)
+    spinner(_t("cu.converting"), 0.4)
     uris, gagal = [], []
     for p in proxies:
         try:
@@ -2640,75 +2638,75 @@ def feature_convert_to_uri():
         except Exception:
             gagal.append(str(p.get("name", "?")) if isinstance(p, dict) else "?")
     if not uris:
-        err("Gagal konversi semua node. Pastikan tipe-nya VLESS/VMess/Trojan."); pause(); return
+        err(_t("cu.all_fail")); pause(); return
 
     clear_screen(); banner()
-    section(f"Hasil Konversi ({len(uris)} Valid, {len(gagal)} Gagal)")
+    section(_t("cu.result", ok=len(uris), bad=len(gagal)))
     for i, u in enumerate(uris, 1):
         print(f"  {C.DIM}[{i}]{C.RESET} {C.CYAN}{u}{C.RESET}\n")
     if gagal:
-        warn("Dilewati (tipe tidak didukung): " + ", ".join(truncate(g, 24) for g in gagal))
+        warn(_t("cu.skipped", names=", ".join(truncate(g, 24) for g in gagal)))
     print(sep(50))
-    if ask_yn("  Simpan ke file? (y/N) ❯ "):
+    if ask_yn(_t("cu.save_q")):
         os.makedirs(BASE_DIR, exist_ok=True)
         out_path = os.path.join(BASE_DIR, f"URI_{time.strftime('%d%m%Y_%H%M%S')}.txt")
         with open(out_path, "w", encoding="utf-8") as f:
             f.write("\n".join(uris) + "\n")
-        ok(f"Tersimpan di: {out_path}")
-    pause("Tekan Enter untuk kembali ke menu...")
+        ok(_t("cu.saved", path=out_path))
+    pause(_t("common.back_menu"))
 
 
 # =====================================================================
 #  Feature: Status
 # =====================================================================
 def feature_check_status():
-    clear_screen(); banner(); section("Status Sistem & Konfigurasi")
+    clear_screen(); banner(); section(_t("st.title"))
     tpl = find_template()
-    print(f"  {C.DIM}Template & Ruleset:{C.RESET}")
+    print(f"  {C.DIM}{_t('st.tpl_head')}{C.RESET}")
     if tpl:
-        ok(f"template      : {C.GREEN}{os.path.relpath(tpl, SCRIPT_DIR)}{C.RESET} {C.DIM}(versi {template_version(tpl) or 'tidak diketahui'}){C.RESET}")
+        ok(f"{_t('st.l.template'):<13}: {C.GREEN}{os.path.relpath(tpl, SCRIPT_DIR)}{C.RESET} {C.DIM}({_t('st.version', v=template_version(tpl) or _t('st.unknown'))}){C.RESET}")
         masters = list_master_templates()
         if masters and os.path.abspath(tpl) == os.path.abspath(TEMPLATE_PATH):
             latest = template_version(masters[-1])
             if latest and template_version(tpl) != latest:
-                warn(f"template.yaml (salinan kerja) belum sama dengan master terbaru v{latest} — pakai Edit Configuration → Ganti File Template kalau mau memperbarui")
+                warn(_t("st.tpl_stale", latest=latest))
         try:
             cfg = load_template_cfg(tpl)
             print(f"    - Mixed port : {C.CYAN}{cfg.get('mixed-port', '-')}{C.RESET}")
-            print(f"    - Secret     : {C.CYAN}{cfg.get('secret') or '(kosong)'}{C.RESET}")
+            print(f"    - Secret     : {C.CYAN}{cfg.get('secret') or _t('st.empty')}{C.RESET}")
             print(f"    - DNS        : {C.CYAN}{', '.join(map(str, (cfg.get('dns') or {}).get('nameserver', [])))}{C.RESET}")
         except Exception as e:
-            err(f"template tidak bisa dibaca: {e}")
+            err(_t("st.tpl_unreadable", err=e))
     else:
-        err("template      : tidak ada")
+        err(f"{_t('st.l.template'):<13}: {_t('st.missing')}")
     ecfg = load_emoji_cfg()
-    ok(f"profil ISP    : {C.GREEN}{ISP_PROFILES[load_settings()['isp']]['label']}{C.RESET}")
-    ok(f"emoji node    : {C.GREEN}{'ON' if ecfg['enabled'] else 'OFF'}{C.RESET} ({len(ecfg['methods'])} metode)")
+    ok(f"{_t('st.l.isp'):<13}: {C.GREEN}{_isp_label(load_settings()['isp'])}{C.RESET}")
+    ok(f"{_t('st.l.emoji'):<13}: {C.GREEN}{'ON' if ecfg['enabled'] else 'OFF'}{C.RESET} ({_t('st.emoji_methods', n=len(ecfg['methods']))})")
     if EMOJI_WARNING:
         warn(EMOJI_WARNING)
     n_rs = len(os.listdir(RULESET_SOURCE)) if os.path.isdir(RULESET_SOURCE) else 0
-    (ok(f"folder ruleset: {C.GREEN}{n_rs} file{C.RESET}") if n_rs else err("folder ruleset: tidak ada"))
+    (ok(f"{_t('st.l.ruleset'):<13}: {C.GREEN}{_t('st.n_files', n=n_rs)}{C.RESET}") if n_rs else err(f"{_t('st.l.ruleset'):<13}: {_t('st.missing')}"))
 
-    print(f"\n  {C.DIM}Provider Node:{C.RESET}")
+    print(f"\n  {C.DIM}{_t('st.providers')}{C.RESET}")
     files = provider_files()
     if not files:
-        warn("Belum ada file provider.")
+        warn(_t("st.no_providers"))
     for label, fp in files:
         try:
             data = yaml.safe_load(read_text(fp))
             count = len(data.get("proxies") or []) if isinstance(data, dict) else 0
-            print(f"  {C.GREEN}✓{C.RESET} {label:<24}: {C.BOLD}{count}{C.RESET} node")
+            print(f"  {C.GREEN}✓{C.RESET} {label:<24}: {C.BOLD}{_t('st.n_nodes', n=count)}{C.RESET}")
         except Exception:
-            print(f"  {C.RED}✗{C.RESET} {label:<24}: {C.RED}Format Error{C.RESET}")
+            print(f"  {C.RED}✗{C.RESET} {label:<24}: {C.RED}{_t('st.format_error')}{C.RESET}")
 
-    print(f"\n  {C.DIM}Status Full Config:{C.RESET}")
+    print(f"\n  {C.DIM}{_t('st.fullcfg')}{C.RESET}")
     for pid in active_platforms():
         P = PLATFORMS[pid]
         files = [os.path.basename(f) for f in generated_config_files(pid)]
-        (print(f"  {C.GREEN}✓{C.RESET} {P['label']:<24}: {C.GREEN}Siap{C.RESET} {C.DIM}({', '.join(files)}){C.RESET}") if files
-         else print(f"  {C.GRAY}-{C.RESET} {P['label']:<24}: {C.DIM}Belum ada{C.RESET}"))
-    print(f"\n  {C.DIM}Path Output:{C.RESET}\n  {C.CYAN}{BASE_DIR}{C.RESET}")
-    pause("Tekan Enter untuk kembali ke menu...")
+        (print(f"  {C.GREEN}✓{C.RESET} {P['label']:<24}: {C.GREEN}{_t('st.ready')}{C.RESET} {C.DIM}({', '.join(files)}){C.RESET}") if files
+         else print(f"  {C.GRAY}-{C.RESET} {P['label']:<24}: {C.DIM}{_t('st.none_yet')}{C.RESET}"))
+    print(f"\n  {C.DIM}{_t('st.out_path')}{C.RESET}\n  {C.CYAN}{BASE_DIR}{C.RESET}")
+    pause(_t("common.back_menu"))
 
 
 # =====================================================================
@@ -2732,7 +2730,7 @@ def feature_validate():
         except Exception as e:
             err(f"gagal build: {e}")
         print()
-    pause("Tekan Enter untuk kembali ke menu...")
+    pause(_t("common.back_menu"))
 
 
 # =====================================================================
@@ -2911,20 +2909,27 @@ def _yaml_item(x):
     return yaml_quote(x)
 
 
+def _isp_label(pid):
+    """Label profil ISP sesuai bahasa; profil tak dikenal jatuh ke label data."""
+    k = "isp.label." + str(pid)
+    v = _t(k)
+    return v if v != k else ISP_PROFILES[pid]["label"]
+
+
 def _dns_kind_tag(entry):
     v, kind, is_ip, e = parse_dns_entry(entry)
     return kind or "?"
 
 
 def _show_dns_state(dns):
-    print(f"  {C.DIM}DNS aktif di template:{C.RESET}")
+    print(f"  {C.DIM}{_t('dns.active')}{C.RESET}")
     for key, desc, _ in DNS_FIELDS:
         vals = dns.get(key)
         if vals is None and key == "fallback":
             continue
-        print(f"  {C.CYAN}{key}{C.RESET} {C.DIM}— {desc}{C.RESET}")
+        print(f"  {C.CYAN}{key}{C.RESET} {C.DIM}— {_t('dnsf.' + key + '.d')}{C.RESET}")
         if not vals:
-            print(f"      {C.DIM}(kosong){C.RESET}")
+            print(f"      {C.DIM}{_t('dns.empty')}{C.RESET}")
         for v in vals or []:
             print(f"      {v}  {C.DIM}[{_dns_kind_tag(v)}]{C.RESET}")
 
@@ -2932,33 +2937,33 @@ def _show_dns_state(dns):
 def _pick_dns_fields(dns, default):
     """Pilih field target (boleh banyak, mis. 1,3). Return list nama field / None."""
     fields = list(DNS_FIELDS)
-    print(); section("Terapkan ke field mana?")
+    print(); section(_t("dns.pick_fields"))
     for i, (key, desc, hint) in enumerate(fields, 1):
-        print(f"  {C.CYAN}[{i}]{C.RESET} {key:<24} {C.DIM}{desc} · {hint}{C.RESET}")
+        print(f"  {C.CYAN}[{i}]{C.RESET} {key:<24} {C.DIM}{_t('dnsf.' + key + '.d')} · {_t('dnsf.' + key + '.h')}{C.RESET}")
     dflt = ",".join(str(i) for i, f in enumerate(fields, 1) if f[0] in default)
-    raw = ask(f"{C.YELLOW}Nomor, pisah koma (Enter={dflt or '-'}, 0=batal) ❯{C.RESET} ").strip() or dflt
+    raw = ask(f"{C.YELLOW}{_t('dns.pick_nums', dflt=dflt or '-')}{C.RESET} ").strip() or dflt
     if raw == "0":
         return None
     try:
         idx = sorted({int(x) for x in raw.replace(" ", "").split(",") if x})
         return [fields[i - 1][0] for i in idx if 1 <= i <= len(fields)] or None
     except ValueError:
-        err("Input tidak valid."); time.sleep(1.2)
+        err(_t("common.invalid_input")); time.sleep(1.2)
         return None
 
 
 def _collect_custom_entries(field):
     """Baca entri bebas format. Return list nilai valid (urut, unik) / None kalau batal."""
-    print(); section(f"Entri untuk {field}")
+    print(); section(_t("dns.entries_for", field=field))
     for ex, desc in DNS_FORMAT_HELP:
         print(f"  {C.CYAN}{ex}{C.RESET}\n      {C.DIM}{desc}{C.RESET}")
-    print(f"  {C.DIM}Satu per baris atau pisah koma/spasi. Enter kosong = selesai, 'batal' = keluar.{C.RESET}")
+    print(f"  {C.DIM}{_t('dns.entries_hint')}{C.RESET}")
     got = []
     while True:
         line = ask(f"  {C.CYAN}❯{C.RESET} ").strip()
         if not line:
             break
-        if line.lower() == "batal":
+        if line.lower() in ("batal", "cancel"):
             return None
         toks = []
         for part in line.split(","):
@@ -2969,7 +2974,7 @@ def _collect_custom_entries(field):
             if e:
                 err(f"{tok} → {e}")
             elif v in got:
-                warn(f"{v} sudah ada, dilewati")
+                warn(_t("dns.dup", v=v))
             else:
                 got.append(v)
                 ok(f"{v}  {C.DIM}[{kind}]{C.RESET}")
@@ -2978,7 +2983,7 @@ def _collect_custom_entries(field):
 
 def _apply_dns_changes(path, content, dns, changes):
     """changes: {field: [entri]}. Preview → validasi → konfirmasi → tulis. Return True kalau tersimpan."""
-    print(); section("Ringkasan Perubahan")
+    print(); section(_t("dns.summary"))
     blocking = False
     for field, new in changes.items():
         print(f"  {C.CYAN}{field}{C.RESET}")
@@ -2996,73 +3001,73 @@ def _apply_dns_changes(path, content, dns, changes):
         if field == "fallback" and not dns.get("fallback-filter"):
             print(f"    {C.GREEN}+ fallback-filter: geoip: false{C.RESET}")
     if blocking:
-        err("Ada kesalahan di atas — perubahan dibatalkan."); pause(); return False
-    if not ask_yn(f"\n  Terapkan? (y/N) ❯ "):
+        err(_t("dns.errors_cancel")); pause(); return False
+    if not ask_yn(_t("dns.apply_q")):
         return False
     new_text = content
     for field, new in changes.items():
         new_text, found = block_set_list(new_text, "dns", field, new)
         if not found:
-            err("Blok dns tidak ditemukan di template."); pause(); return False
+            err(_t("dns.no_block")); pause(); return False
     if "fallback" in changes and not dns.get("fallback-filter"):
         new_text, _ = block_ensure_key_block(new_text, "dns", "fallback-filter", ["geoip: false"])
     try:
         back = (yaml.safe_load(new_text) or {}).get("dns") or {}
     except yaml.YAMLError as e:
-        err(f"Hasil edit tidak valid, dibatalkan: {e}"); pause(); return False
+        err(_t("dns.invalid_result", e=e)); pause(); return False
     for field, new in changes.items():
         if [str(x) for x in back.get(field) or []] != new:
-            err(f"Verifikasi gagal untuk {field} (hasil baca ulang tidak sama), dibatalkan."); pause(); return False
+            err(_t("dns.verify_fail", field=field)); pause(); return False
     backup_file(path)
     with open(path, "w", encoding="utf-8") as f:
         f.write(new_text)
-    ok(f"DNS diterapkan ke {os.path.relpath(path, SCRIPT_DIR)} (backup: {os.path.basename(path)}.bak)")
-    print(f"  {C.DIM}Aktif saat generate Full Config berikutnya.{C.RESET}")
+    ok(_t("dns.applied", path=os.path.relpath(path, SCRIPT_DIR), bak=os.path.basename(path) + ".bak"))
+    print(f"  {C.DIM}{_t('dns.applied_hint')}{C.RESET}")
     pause()
     return True
 
 
 def _dns_preset_flow(path, content, dns):
-    print(); section("Preset Provider DNS")
+    print(); section(_t("dns.preset_title"))
     for k, p in DNS_PRESETS.items():
         print(f"  {C.CYAN}[{k}]{C.RESET} {p['label']}")
-    print(f"  {C.CYAN}[0]{C.RESET} Batal\n{sep(50)}")
-    k = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+    print(f"  {C.CYAN}[0]{C.RESET} {_t('common.cancel')}\n{sep(50)}")
+    k = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip()
     if k not in DNS_PRESETS:
         if k not in ("", "0"):
-            err("Pilihan tidak valid."); time.sleep(1.0)
+            err(_t("common.invalid_choice")); time.sleep(1.0)
         return
     p = DNS_PRESETS[k]
     if p.get("variants"):
-        print(); section(f"Varian {p['label'].split(' (')[0]}")
+        print(); section(_t("dns.variant", name=p['label'].split(' (')[0]))
         for vk, (vlabel, _) in p["variants"].items():
             print(f"  {C.CYAN}[{vk}]{C.RESET} {vlabel}")
-        vk = ask(f"{C.YELLOW}Pilih (Enter=1) ❯{C.RESET} ").strip() or "1"
+        vk = ask(f"{C.YELLOW}{_t('common.choose_d1')}{C.RESET} ").strip() or "1"
         if vk not in p["variants"]:
-            err("Pilihan tidak valid."); time.sleep(1.0); return
+            err(_t("common.invalid_choice")); time.sleep(1.0); return
         p = dict(p, **p["variants"][vk][1])
     if p.get("nextdns"):
-        nid = ask("  NextDNS ID (kosong = tanpa ID) ❯ ").strip().strip("/")
+        nid = ask(_t("dns.nextdns_id")).strip().strip("/")
         if nid and not re.fullmatch(r"[A-Za-z0-9]+", nid):
-            err("ID NextDNS hanya huruf/angka."); time.sleep(1.2); return
+            err(_t("dns.nextdns_bad")); time.sleep(1.2); return
         suf = f"/{nid}" if nid else ""
         p = dict(p, doh=[f"https://dns.nextdns.io{suf}"], dot=[f"tls://{nid + '.' if nid else ''}dns.nextdns.io"],
                  doq=[f"quic://dns.nextdns.io{suf}"])
     protos = [x for x in ("doh", "dot", "doq") if p.get(x)]
-    print(); section("Protokol (untuk nameserver / fallback)")
+    print(); section(_t("dns.proto"))
     for i, x in enumerate(protos, 1):
         print(f"  {C.CYAN}[{i}]{C.RESET} {PROTO_LABEL[x]}")
-    pr = ask(f"{C.YELLOW}Pilih (Enter=1) ❯{C.RESET} ").strip() or "1"
+    pr = ask(f"{C.YELLOW}{_t('common.choose_d1')}{C.RESET} ").strip() or "1"
     if not (pr.isdigit() and 1 <= int(pr) <= len(protos)):
-        err("Pilihan tidak valid."); time.sleep(1.0); return
+        err(_t("common.invalid_choice")); time.sleep(1.0); return
     secure, plain = p[protos[int(pr) - 1]], p["plain"]
-    print(f"\n  {C.DIM}Isi per field: nameserver/fallback ← {', '.join(secure)}")
-    print(f"  default/proxy-server/direct-nameserver ← IP polos {', '.join(plain)}{C.RESET}")
+    print(f"\n  {C.DIM}{_t('dns.fill1', secure=', '.join(secure))}")
+    print(f"  {_t('dns.fill2', plain=', '.join(plain))}{C.RESET}")
     if p.get("plain_note"):
         warn(p["plain_note"])
     fb_secure = (p.get("fallback_secure") or {}).get(protos[int(pr) - 1], secure)
     if p.get("fallback_secure") and "fallback" in dns:
-        print(f"  {C.DIM}fallback ← {', '.join(fb_secure)}  (jika DNS utama gagal){C.RESET}")
+        print(f"  {C.DIM}{_t('dns.fb_line', fb=', '.join(fb_secure))}{C.RESET}")
     fields = _pick_dns_fields(dns, default={"nameserver", "fallback"} if p.get("fallback_secure") else {"nameserver"})
     if not fields:
         return
@@ -3080,9 +3085,9 @@ def _dns_custom_flow(path, content, dns):
         if entries is None:
             return
         if not entries:
-            warn(f"{field}: tidak ada entri, dilewati."); continue
+            warn(_t("dns.no_entries", field=field)); continue
         if dns.get(field):
-            print(f"  {C.CYAN}[1]{C.RESET} Ganti semua   {C.CYAN}[2]{C.RESET} Tambahkan ke yang lama  {C.DIM}({len(dns[field])} entri sekarang){C.RESET}")
+            print(f"  {C.CYAN}[1]{C.RESET} {_t('dns.replace_all')}   {C.CYAN}[2]{C.RESET} {_t('dns.append')}  {C.DIM}({_t('dns.n_now', n=len(dns[field]))}){C.RESET}")
             if ask_choice(f"{C.YELLOW}{field} (Enter=1) ❯{C.RESET} ", ("1", "2"), default="1") == "2":
                 entries = list(dict.fromkeys([str(x) for x in dns[field]] + entries))
         changes[field] = entries
@@ -3092,42 +3097,42 @@ def _dns_custom_flow(path, content, dns):
 
 def _dns_isp_flow():
     st = load_settings()
-    print(); section("Profil ISP")
-    print(f"  {C.DIM}Sekarang: {ISP_PROFILES[st['isp']]['label']}"
+    print(); section(_t("isp.title"))
+    print(f"  {C.DIM}{_t('isp.now')}: {_isp_label(st['isp'])}"
           + (f" → {', '.join(st['isp_fields'] or ISP_PROFILES[st['isp']]['fields'])}" if st["isp"] != "none" else "") + C.RESET)
-    print(f"  {C.CYAN}[1]{C.RESET} Umum {C.DIM}(tanpa DNS ISP — paling aman untuk dnsleak){C.RESET}")
+    print(f"  {C.CYAN}[1]{C.RESET} {_t('isp.general')} {C.DIM}{_t('isp.general_hint')}{C.RESET}")
     print(f"  {C.CYAN}[2]{C.RESET} XL Axiata {C.DIM}(+{', '.join(ISP_PROFILES['xl']['ips'])}){C.RESET}")
-    print(f"  {C.CYAN}[0]{C.RESET} Batal\n{sep(50)}")
-    pick = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+    print(f"  {C.CYAN}[0]{C.RESET} {_t('common.cancel')}\n{sep(50)}")
+    pick = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip()
     if pick not in ("1", "2"):
         return
     if pick == "1":
         save_settings({"isp": "none", "isp_fields": []})
-        ok("Profil ISP: Umum."); time.sleep(1.0); return
+        ok(_t("isp.set_general")); time.sleep(1.0); return
     prof = ISP_PROFILES["xl"]
     cur = st["isp_fields"] if st["isp"] == "xl" and st["isp_fields"] else prof["fields"]
-    print(); section("IP XL ditambahkan ke field mana?")
+    print(); section(_t("isp.xl_where"))
     for i, f in enumerate(ISP_FIELD_CHOICES, 1):
         mark = "✓" if f in cur else " "
         print(f"  {C.CYAN}[{i}]{C.RESET} [{mark}] {f}")
-    print(f"  {C.DIM}Default: default-nameserver + proxy-server-nameserver (hanya resolve host DoH & domain server proxy,")
-    print(f"  tidak melihat domain yang kamu buka → dnsleak tetap bersih). Template v0.2 dulu juga memakai fallback;")
-    print(f"  kalau tunneling masih gagal, tambahkan fallback — konsekuensinya DNS XL ikut terlihat di dnsleak.{C.RESET}")
-    raw = ask(f"{C.YELLOW}Nomor, pisah koma (Enter = default) ❯{C.RESET} ").strip()
+    print(f"  {C.DIM}{_t('isp.xl_n1')}")
+    print(f"  {_t('isp.xl_n2')}")
+    print(f"  {_t('isp.xl_n3')}{C.RESET}")
+    raw = ask(f"{C.YELLOW}{_t('isp.pick_default')}{C.RESET} ").strip()
     fields = list(prof["fields"])
     if raw:
         try:
             idx = sorted({int(x) for x in raw.replace(" ", "").split(",") if x})
             fields = [ISP_FIELD_CHOICES[i - 1] for i in idx if 1 <= i <= len(ISP_FIELD_CHOICES)]
         except ValueError:
-            err("Input tidak valid."); time.sleep(1.2); return
+            err(_t("common.invalid_input")); time.sleep(1.2); return
     if not fields:
-        err("Pilih minimal satu field."); time.sleep(1.2); return
+        err(_t("isp.min1")); time.sleep(1.2); return
     if "fallback" in fields:
-        warn("fallback berisi DNS XL (tidak terenkripsi): DNS ISP bisa muncul di dnsleak test.")
+        warn(_t("isp.warn_fb"))
     save_settings({"isp": "xl", "isp_fields": fields})
-    ok(f"Profil ISP: XL Axiata → {', '.join(fields)}")
-    print(f"  {C.DIM}Berlaku saat generate untuk Nikki & OpenClash (Box tidak diubah). Tersimpan di settings.json.{C.RESET}")
+    ok(_t("isp.set_xl", fields=', '.join(fields)))
+    print(f"  {C.DIM}{_t('isp.xl_applies')}{C.RESET}")
     pause()
 
 
@@ -3149,38 +3154,38 @@ def antiblokir_changes(dns, keep_proxy_server_plain=False):
 
 
 def _dns_antiblokir_flow(path, content, dns):
-    print(); section("Mode Anti-Blokir (Internet Positif)")
-    print(f"  {C.DIM}Semua resolver jadi DoH berbasis IP (Cloudflare/Google) — tidak ada query DNS polos port 53.")
-    print(f"  Alasan: ISP bisa membelokkan DNS polos di jalur DIRECT ke resolver sensor. Domain yang lewat proxy")
-    print(f"  sudah aman lewat fake-ip (nama domain dikirim ke node, bukan di-resolve ISP).")
-    print(f"  Tidak mengubah rule/rute, dan tidak bisa memperbaiki node yang server-nya sendiri diblokir.{C.RESET}")
-    print(f"\n  {C.CYAN}[1]{C.RESET} Semua DoH {C.DIM}(disarankan){C.RESET}")
-    print(f"  {C.CYAN}[2]{C.RESET} Semua DoH, kecuali proxy-server-nameserver tetap apa adanya {C.DIM}(pilih ini kalau node timeout){C.RESET}")
-    print(f"  {C.CYAN}[0]{C.RESET} Batal\n{sep(50)}")
-    k = ask_choice(f"{C.YELLOW}Pilih (Enter=1) ❯{C.RESET} ", ("1", "2"), default="1", cancel=("0",))
+    print(); section(_t("ab.title"))
+    print(f"  {C.DIM}{_t('ab.l1')}")
+    print(f"  {_t('ab.l2')}")
+    print(f"  {_t('ab.l3')}")
+    print(f"  {_t('ab.l4')}{C.RESET}")
+    print(f"\n  {C.CYAN}[1]{C.RESET} {_t('ab.all')} {C.DIM}{_t('ab.recommended')}{C.RESET}")
+    print(f"  {C.CYAN}[2]{C.RESET} {_t('ab.except')} {C.DIM}{_t('ab.except_hint')}{C.RESET}")
+    print(f"  {C.CYAN}[0]{C.RESET} {_t('common.cancel')}\n{sep(50)}")
+    k = ask_choice(f"{C.YELLOW}{_t('common.choose_d1')}{C.RESET} ", ("1", "2"), default="1", cancel=("0",))
     if k not in ("1", "2"):
         return
     changes = antiblokir_changes(dns, keep_proxy_server_plain=(k == "2"))
     if not changes:
-        ok("DNS sudah mode Anti-Blokir."); time.sleep(1.2); return
+        ok(_t("ab.already")); time.sleep(1.2); return
     if load_settings()["isp"] == "xl":
-        print(f"  {C.DIM}Profil XL aktif: IP XL tetap disuntik saat generate (Nikki/OpenClash), terpisah dari template.{C.RESET}")
+        print(f"  {C.DIM}{_t('ab.xl_note')}{C.RESET}")
     _apply_dns_changes(path, content, dns, changes)
 
 
 def _dns_reset_flow(path, content, dns):
     masters = list_master_templates()
     if not masters:
-        err("Tidak ada template master."); time.sleep(1.2); return
+        err(_t("rs.no_master")); time.sleep(1.2); return
     try:
         mdns = load_template_cfg(masters[-1]).get("dns") or {}
     except Exception as e:
-        err(f"Master tidak terbaca: {e}"); time.sleep(1.2); return
+        err(_t("rs.unreadable", e=e)); time.sleep(1.2); return
     changes = {k: [str(x) for x in mdns[k]] for k, _, _ in DNS_FIELDS
                if mdns.get(k) and [str(x) for x in mdns[k]] != [str(x) for x in dns.get(k) or []]}
     if not changes:
-        ok("DNS sudah sama dengan master."); time.sleep(1.2); return
-    print(f"  {C.DIM}Mengembalikan ke {os.path.basename(masters[-1])}{C.RESET}")
+        ok(_t("rs.same")); time.sleep(1.2); return
+    print(f"  {C.DIM}{_t('rs.restoring', name=os.path.basename(masters[-1]))}{C.RESET}")
     _apply_dns_changes(path, content, dns, changes)
 
 
@@ -3188,25 +3193,25 @@ def feature_config_dns():
     while True:
         path = ensure_working_template()
         if not path:
-            err("Template tidak ditemukan!"); time.sleep(1.5); return
+            err(_t("dns.tpl_missing")); time.sleep(1.5); return
         content = read_text(path)
         clear_screen(); banner(); section("DNS & Nameserver")
         try:
             dns = (yaml.safe_load(content) or {}).get("dns") or {}
         except yaml.YAMLError as e:
-            err(f"Template rusak: {e}"); pause(); return
+            err(_t("common.tpl_broken", e=e)); pause(); return
         _show_dns_state(dns)
         for key in ("nameserver", "fallback"):
             if any("://" not in str(x) for x in dns.get(key) or []):
-                warn(f"Ada DNS polos (tanpa enkripsi) di {key} → rawan bocor ke ISP.")
+                warn(_t("dns.plain_warn", key=key))
         print(); section("Menu")
-        print(f"  {C.CYAN}[1]{C.RESET} Preset provider   {C.DIM}(BebasDNS [default], Cloudflare/Google, Quad9, NextDNS, AdGuard · DoH/DoT/DoQ){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Custom manual     {C.DIM}(IP, DoH, DoT, DoQ, UDP/TCP, system, dhcp — per field){C.RESET}")
-        print(f"  {C.CYAN}[3]{C.RESET} Kembalikan ke master")
-        print(f"  {C.CYAN}[4]{C.RESET} Profil ISP         {C.DIM}(sekarang: {ISP_PROFILES[load_settings()['isp']]['label']}; XL Axiata → +112.215.203.254){C.RESET}")
-        print(f"  {C.CYAN}[5]{C.RESET} Mode Anti-Blokir   {C.DIM}(semua resolver DoH berbasis IP — tanpa DNS polos port 53){C.RESET}")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+        print(f"  {C.CYAN}[1]{C.RESET} {_t('dns.m1'):<18}{C.DIM}{_t('dns.m1h')}{C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} {_t('dns.m2'):<18}{C.DIM}{_t('dns.m2h')}{C.RESET}")
+        print(f"  {C.CYAN}[3]{C.RESET} {_t('dns.m3')}")
+        print(f"  {C.CYAN}[4]{C.RESET} {_t('dns.m4'):<18}{C.DIM}{_t('dns.m4h', label=_isp_label(load_settings()['isp']))}{C.RESET}")
+        print(f"  {C.CYAN}[5]{C.RESET} {_t('dns.m5'):<18}{C.DIM}{_t('dns.m5h')}{C.RESET}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip()
         if pilih == "0":
             return
         elif pilih == "5": _dns_antiblokir_flow(path, content, dns)
@@ -3215,7 +3220,7 @@ def feature_config_dns():
         elif pilih == "3": _dns_reset_flow(path, content, dns)
         elif pilih == "4": _dns_isp_flow()
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8)
+            err(_t("common.invalid_choice")); time.sleep(0.8)
 
 
 # =====================================================================
@@ -3231,26 +3236,26 @@ def feature_edit_emoji():
     while True:
         clear_screen(); banner(); section("Emoji Node")
         state = f"{C.GREEN}ON{C.RESET}" if cfg["enabled"] else f"{C.RED}OFF{C.RESET}"
-        print(f"  Status : {state}   {C.DIM}(emoji mengikuti metode node, bukan acak){C.RESET}\n")
+        print(f"  {_t('em.status')} : {state}   {C.DIM}{_t('em.status_hint')}{C.RESET}\n")
         for i, k in enumerate(keys, 1):
-            print(f"  {C.CYAN}[{i:>2}]{C.RESET} {cfg['methods'][k]:<3} {k:<13} {C.DIM}{EMOJI_METHOD_LABEL[k]}{C.RESET}")
+            print(f"  {C.CYAN}[{i:>2}]{C.RESET} {cfg['methods'][k]:<3} {k:<13} {C.DIM}{_t('em.l.' + k)}{C.RESET}")
         print(); print(sep(50))
-        print(f"  {C.CYAN}[E]{C.RESET} Ubah emoji satu metode   {C.DIM}(nomor, lalu emoji baru){C.RESET}")
-        print(f"  {C.CYAN}[T]{C.RESET} Nyala / Matikan fitur emoji")
-        print(f"  {C.CYAN}[R]{C.RESET} Reset ke bawaan")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask_choice(f"{C.YELLOW}Pilih ❯{C.RESET} ", ("e", "t", "r", "0"))
+        print(f"  {C.CYAN}[E]{C.RESET} {_t('em.edit')}   {C.DIM}{_t('em.edit_hint')}{C.RESET}")
+        print(f"  {C.CYAN}[T]{C.RESET} {_t('em.toggle')}")
+        print(f"  {C.CYAN}[R]{C.RESET} {_t('em.reset')}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask_choice(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ", ("e", "t", "r", "0"))
         changed = True
         if pilih == "0":
             return
         elif pilih == "e":
-            num = ask(f"  Nomor metode (1-{len(keys)}) ❯ ").strip()
+            num = ask(_t("em.num_prompt", n=len(keys))).strip()
             if not (num.isdigit() and 1 <= int(num) <= len(keys)):
-                err("Nomor di luar daftar."); time.sleep(1.2); continue
+                err(_t("em.out_of_range")); time.sleep(1.2); continue
             k = keys[int(num) - 1]
-            new = ask(f"  Emoji baru untuk {k} ❯ ").strip()
+            new = ask(_t("em.new_prompt", k=k)).strip()
             if not _is_emoji_token(new):
-                err("Itu bukan emoji."); time.sleep(1.2); continue
+                err(_t("em.not_emoji")); time.sleep(1.2); continue
             cfg["methods"][k] = new
         elif pilih == "t":
             cfg["enabled"] = not cfg["enabled"]
@@ -3260,7 +3265,7 @@ def feature_edit_emoji():
             try:
                 save_emoji_cfg(cfg)
             except OSError as e:
-                err(f"Gagal menyimpan emoji.json: {e}"); time.sleep(1.5)
+                err(_t("em.save_fail", e=e)); time.sleep(1.5)
 
 
 # =====================================================================
@@ -3270,51 +3275,51 @@ def feature_edit_config():
     while True:
         clear_screen(); banner(); section("Edit Configuration")
         print(f"  {C.CYAN}[1]{C.RESET} Edit Port & Secret")
-        print(f"  {C.CYAN}[2]{C.RESET} Ganti File Template")
+        print(f"  {C.CYAN}[2]{C.RESET} {_t('ec.m2')}")
         print(f"  {C.CYAN}[3]{C.RESET} DNS & Nameserver")
-        print(f"  {C.CYAN}[4]{C.RESET} Emoji Node (daftar emoji nama)")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali ke Menu Utama\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih menu ❯{C.RESET} ").strip()
+        print(f"  {C.CYAN}[4]{C.RESET} {_t('ec.m4')}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('cm.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ").strip()
         if pilih == "0":
             break
         elif pilih == "1":
             path = ensure_working_template()
             if not path:
-                err("Template belum ada!"); time.sleep(1.5); continue
+                err(_t("ec.tpl_missing")); time.sleep(1.5); continue
             content = read_text(path)
             try:
                 cfg = yaml.safe_load(content) or {}
             except yaml.YAMLError as e:
-                err(f"Template rusak: {e}"); time.sleep(1.5); continue
+                err(_t("common.tpl_broken", e=e)); time.sleep(1.5); continue
             print(); section("Edit Port & Secret")
-            print(f"  {C.DIM}Enter = tidak diubah. Ketik 'acak' di Secret untuk generate otomatis.{C.RESET}")
-            new_port = ask(f"  Mixed Port baru (sekarang: {cfg.get('mixed-port', '-')}): ").strip()
-            new_secret = ask(f"  Secret baru (sekarang: {cfg.get('secret') or 'kosong'}): ").strip()
+            print(f"  {C.DIM}{_t('ec.ps_hint')}{C.RESET}")
+            new_port = ask(_t("ec.new_port", cur=cfg.get('mixed-port', '-'))).strip()
+            new_secret = ask(_t("ec.new_secret", cur=cfg.get('secret') or _t("ec.empty"))).strip()
             if new_port and not (new_port.isdigit() and 1 <= int(new_port) <= 65535):
-                err("Port harus angka 1-65535."); time.sleep(1.5); continue
-            if new_secret.lower() == "acak":
-                new_secret = secrets.token_urlsafe(9); print(f"  Secret baru: {C.BOLD}{new_secret}{C.RESET}")
+                err(_t("ec.port_range")); time.sleep(1.5); continue
+            if new_secret.lower() in ("acak", "random"):
+                new_secret = secrets.token_urlsafe(9); print(_t("ec.secret_new", s=f"{C.BOLD}{new_secret}{C.RESET}"))
             if not (new_port or new_secret):
-                warn("Tidak ada perubahan."); time.sleep(1.2); continue
+                warn(_t("common.no_change")); time.sleep(1.2); continue
             new = content
             if new_port:
                 new, f = set_top_scalar(new, "mixed-port", new_port)
                 if not f:
-                    err("Key mixed-port tidak ada di template."); time.sleep(1.5); continue
+                    err(_t("ec.no_port")); time.sleep(1.5); continue
             if new_secret:
                 new, f = set_top_scalar(new, "secret", yaml_quote(new_secret))
                 if not f:
-                    err("Key secret tidak ada di template."); time.sleep(1.5); continue
+                    err(_t("ec.no_secret")); time.sleep(1.5); continue
             backup_file(path)
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(new)
-            ok("Template berhasil diupdate!"); time.sleep(1.2)
+            ok(_t("ec.updated")); time.sleep(1.2)
         elif pilih == "2":
-            print(); section("Ganti Template")
+            print(); section(_t("ec.swap_title"))
             masters = list_master_templates()
             for i, m in enumerate(masters, 1):
                 print(f"  {C.CYAN}[{i}]{C.RESET} {os.path.basename(m)}")
-            print(f"  {C.DIM}Pilih nomor, atau ketik path lengkap file template. Enter = batal.{C.RESET}")
+            print(f"  {C.DIM}{_t('ec.swap_hint')}{C.RESET}")
             src = ask(f"  {C.CYAN}❯{C.RESET} ").strip()
             if src.isdigit() and 1 <= int(src) <= len(masters):
                 src = masters[int(src) - 1]
@@ -3322,18 +3327,18 @@ def feature_edit_config():
                 continue
             src = os.path.expanduser(src)
             if not os.path.isfile(src):
-                err("File tidak ditemukan."); time.sleep(1.5); continue
+                err(_t("common.file_missing")); time.sleep(1.5); continue
             try:
                 text = read_text(src)
                 if not isinstance(yaml.safe_load(text), dict):
-                    raise ValueError("bukan YAML mapping")
+                    raise ValueError(_t("ec.not_mapping"))
                 if os.path.isfile(TEMPLATE_PATH):
                     backup_file(TEMPLATE_PATH)
                 with open(TEMPLATE_PATH, "w", encoding="utf-8") as f:
                     f.write(text)
-                ok("Template berhasil diganti!")
+                ok(_t("ec.replaced"))
             except Exception as e:
-                err(f"Gagal: {e}")
+                err(_t("common.failed", e=e))
             time.sleep(1.5)
         elif pilih == "3":
             feature_config_dns()
@@ -3373,11 +3378,12 @@ def _unique_dst(path):
     return f"{stem}_{i}{ext}"
 
 
-def _pick_file(files, prompt="Pilih nomor, atau ketik path file"):
+def _pick_file(files, prompt=None):
     """files: [(label, path)]. Return path / None (batal)."""
+    prompt = prompt or _t("pf.default")
     for i, (label, _) in enumerate(files, 1):
         print(f"  {C.CYAN}[{i}]{C.RESET} {label}")
-    print(f"  {C.DIM}{prompt}. Enter = batal.{C.RESET}")
+    print(f"  {C.DIM}{prompt}. {_t('pf.enter_cancel')}{C.RESET}")
     raw = ask(f"  {C.CYAN}❯{C.RESET} ").strip()
     if not raw:
         return None
@@ -3386,7 +3392,7 @@ def _pick_file(files, prompt="Pilih nomor, atau ketik path file"):
     path = os.path.expanduser(raw.strip("'\""))
     if os.path.isfile(path):
         return path
-    err("File tidak ditemukan."); time.sleep(1.2)
+    err(_t("common.file_missing")); time.sleep(1.2)
     return None
 
 
@@ -3502,7 +3508,7 @@ def feature_misc_rules():
         elif pilih == "3":
             _info_mrs(mrs)
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8); continue
+            err(_t("common.invalid_choice")); time.sleep(0.8); continue
         pause()
 
 
@@ -3542,7 +3548,7 @@ def feature_misc_config():
         try:
             cfg = yaml.safe_load(read_text(cp))
             if not isinstance(cfg, dict):
-                raise ValueError("bukan YAML mapping")
+                raise ValueError(_t("ec.not_mapping"))
         except (OSError, ValueError, yaml.YAMLError) as e:
             err(f"YAML tidak terbaca: {e}\n"); continue
         print_issues(validate_config(cfg, pid, os.path.dirname(cp)))
@@ -3682,7 +3688,7 @@ def feature_misc_nodes():
         elif pilih == "2":
             print(); _node_test_api(nt)
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8); continue
+            err(_t("common.invalid_choice")); time.sleep(0.8); continue
         pause()
 
 
@@ -4212,7 +4218,7 @@ def feature_misc_sniffer():
         elif pilih == "3": _sniffer_update_cidr()
         elif pilih == "4": _sniffer_catcher()
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8)
+            err(_t("common.invalid_choice")); time.sleep(0.8)
 
 
 # ---------- Info ----------
@@ -4284,7 +4290,7 @@ def feature_info_banner():
             print("\n".join(rows) if rows else f"  {C.DIM}(info dimatikan){C.RESET}")
             pause(); continue
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8); continue
+            err(_t("common.invalid_choice")); time.sleep(0.8); continue
         try:
             sysinfo.save_prefs(saved)
             sysinfo.clear_cache()
@@ -4411,7 +4417,7 @@ def feature_misc_clean():
         elif pilih == "2":
             print(); _clean_purge(nc)
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8); continue
+            err(_t("common.invalid_choice")); time.sleep(0.8); continue
         pause()
 
 
@@ -4439,7 +4445,7 @@ def feature_misc_menu():
         elif pilih == "7": feature_info_banner()
         elif pilih == "8": feature_misc_clean()
         else:
-            err("Pilihan tidak valid."); time.sleep(0.8)
+            err(_t("common.invalid_choice")); time.sleep(0.8)
 
 
 # =====================================================================
@@ -4552,45 +4558,45 @@ def run_sub2yaml(script=None, out_dir=None):
 
 def feature_import_free_nodes():
     clear_screen(); banner(); section("Free Node ➜ ☘️ FREE NODE (sub2yaml)")
-    print(f"  {C.DIM}Isi proxy/free.yaml dari keluaran sub2yaml (YAML Clash `proxies:`). Node divalidasi dan dijaga unik.{C.RESET}\n")
+    print(f"  {C.DIM}{_t('fn.intro')}{C.RESET}\n")
     src = None
     if os.path.isfile(SUB2YAML_SCRIPT):
-        print(f"  {C.CYAN}[1]{C.RESET} Jalankan sub2yaml.py sekarang {C.DIM}(ambil node dari src/*.txt, tes, simpan ke hasil/proxy/free.yaml){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Pilih / ketik path file YAML {C.DIM}(mis. hasil/proxy/free.yaml dari proses sebelumnya){C.RESET}")
-        if ask_choice(f"{C.YELLOW}Pilih (1/2) ❯{C.RESET} ", ("1", "2")) == "1":
+        print(f"  {C.CYAN}[1]{C.RESET} {_t('fn.run')} {C.DIM}{_t('fn.run_hint')}{C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} {_t('fn.pick')} {C.DIM}{_t('fn.pick_hint')}{C.RESET}")
+        if ask_choice(f"{C.YELLOW}{_t('fn.choose12')}{C.RESET} ", ("1", "2")) == "1":
             good, msg = run_sub2yaml()
             print()
             if not good:
                 err(msg); pause(); return
             src = sub2yaml_free_path()
-            ok(f"Keluaran sub2yaml: {os.path.relpath(src, SCRIPT_DIR)}")
+            ok(_t("fn.out", path=os.path.relpath(src, SCRIPT_DIR)))
     if src is None:
         cands = [("subscription.yaml (repo)", SUBSCRIPTION_SOURCE)] if os.path.isfile(SUBSCRIPTION_SOURCE) else []
         cands += [(os.path.relpath(f, SCRIPT_DIR), f) for f in sorted(glob.glob(os.path.join(SUB2YAML_OUT_DIR, "*.y*ml")))]
         cands += [(os.path.relpath(f, SCRIPT_DIR), f) for f in sorted(glob.glob(os.path.join(BASE_DIR, "*.y*ml")))]
-        src = _pick_file(cands, "Pilih nomor, atau ketik path file")
+        src = _pick_file(cands, _t("fn.pick_prompt"))
         if not src:
             return
     plats = ask_platform(with_all=True)
     plats = plats if isinstance(plats, list) else [plats]
-    mode = ask_choice(f"{C.YELLOW}Mode: [1] Ganti isi free.yaml  [2] Tambahkan (Enter=1) ❯{C.RESET} ", ("1", "2"), default="1")
+    mode = ask_choice(f"{C.YELLOW}{_t('fn.mode')}{C.RESET} ", ("1", "2"), default="1")
     for plat, n, notes, error in import_free_nodes(src, plats, "append" if mode == "2" else "replace"):
         if error:
-            err(f"{plat or 'sumber'}: {error}"); continue
-        ok(f"{PLATFORMS[plat]['label']}: {n} node → {os.path.relpath(free_node_path(plat), SCRIPT_DIR)}")
+            err(f"{plat or _t('fn.source')}: {error}"); continue
+        ok(_t("fn.imported", label=PLATFORMS[plat]['label'], n=n, path=os.path.relpath(free_node_path(plat), SCRIPT_DIR)))
         for note in notes:
             print(f"  {C.DIM}• {note}{C.RESET}")
-    pause("Tekan Enter untuk kembali ke menu...")
+    pause(_t("common.back_menu"))
 
 
 def feature_convert_menu():
-    clear_screen(); banner(); section("Menu Convert")
+    clear_screen(); banner(); section(_t("cm.title"))
     print(f"  {C.CYAN}[1]{C.RESET} URI (VLESS/VMess/Trojan)  ➜  Clash (YAML)")
     print(f"  {C.CYAN}[2]{C.RESET} Clash (YAML)              ➜  URI (VLESS/VMess/Trojan)")
-    print(f"  {C.CYAN}[3]{C.RESET} Regenerate config dari node tersimpan {C.DIM}(tanpa paste URI lagi){C.RESET}")
+    print(f"  {C.CYAN}[3]{C.RESET} {_t('cm.regen')} {C.DIM}{_t('cm.regen_hint')}{C.RESET}")
     print(f"  {C.CYAN}[4]{C.RESET} Free node (sub2yaml)  ➜  🐦 Free {C.DIM}(proxy/free.yaml){C.RESET}")
-    print(f"  {C.CYAN}[0]{C.RESET} Kembali ke Menu Utama\n{sep(50)}")
-    pilihan = ask(f"{C.YELLOW}Pilih (1/2/3/4) ❯{C.RESET} ").strip()
+    print(f"  {C.CYAN}[0]{C.RESET} {_t('cm.back')}\n{sep(50)}")
+    pilihan = ask(f"{C.YELLOW}{_t('cm.prompt')}{C.RESET} ").strip()
     if pilihan == "1":
         clear_screen(); banner(); feature_convert_to_clash()
     elif pilihan == "2":

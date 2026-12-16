@@ -145,5 +145,51 @@ class Settings(unittest.TestCase):
         self.assertIn("is not valid", out.getvalue())
 
 
+class Tahap2(unittest.TestCase):
+    """Layar Convert / Edit Configuration / Check Status (0.25.0)."""
+
+    def tearDown(self):
+        i18n.set_lang("id")
+
+    def test_every_source_key_exists(self):
+        with open(os.path.join(ROOT, "hikari_converter.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        used = set(re.findall(r"_t\(\s*['\"]([a-z0-9_.\-]+[a-z0-9_\-])['\"]", src))
+        missing = sorted(k for k in used if k not in i18n.MESSAGES["id"])
+        self.assertEqual(missing, [], "kunci dipakai di kode tapi belum ada di katalog")
+
+    def test_data_tables_have_translations(self):
+        for k in h.DEFAULT_EMOJI_MAP:
+            self.assertIn("em.l." + k, i18n.MESSAGES["en"], k)
+        for key, _, _ in h.DNS_FIELDS:
+            for suf in ("d", "h"):
+                self.assertIn(f"dnsf.{key}.{suf}", i18n.MESSAGES["en"], key)
+        for pid in h.ISP_PROFILES:
+            self.assertIn("isp.label." + pid, i18n.MESSAGES["en"], pid)
+
+    def test_isp_label_follows_language(self):
+        i18n.set_lang("id")
+        self.assertEqual(h._isp_label("none"), "Umum (tanpa DNS ISP)")
+        i18n.set_lang("en")
+        self.assertEqual(h._isp_label("none"), "General (no ISP DNS)")
+
+    def test_edit_config_screen_in_english(self):
+        i18n.set_lang("en")
+        answers = iter(["0"])
+        builtins.input = lambda *_: next(answers)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            h.feature_edit_config()
+        text = out.getvalue()
+        self.assertIn("Change Template File", text)
+        self.assertIn("Back to Main Menu", text)
+        self.assertNotIn("Ganti File Template", text)
+
+    def test_cancel_words_accepted_in_both_languages(self):
+        for word in ("batal", "cancel"):
+            builtins.input = lambda *_, w=word: w
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertIsNone(h._collect_uri_lines(["x"]))
+
+
 if __name__ == "__main__":
     unittest.main()

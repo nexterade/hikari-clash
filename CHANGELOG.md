@@ -3,6 +3,16 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.25.0] - 2026-12-16
+
+### Diubah
+- **Bahasa English tahap 2:** layar **Convert** (paste URI, preview, aksi, operator, pilih output/target/mode, hasil, Regenerate, Clash ➜ URI, impor node gratis), **Edit Configuration** (Port & Secret, Ganti Template, DNS & Nameserver, profil ISP, Anti-Blokir, Emoji Node), dan **Check Status** kini mengikuti pilihan bahasa. Bagian lain (Uji Bug, Box Utilities, Misc, Validate) masih Indonesia.
+- Kata batal/selesai diterima dua bahasa: `cancel` / `done` selain `batal` / `selesai`; `random` selain `acak` untuk secret.
+- Deskripsi field DNS, label profil ISP, dan label metode emoji ikut diterjemahkan saat tampil; data aslinya tidak berubah.
+
+### Ditambahkan
+- Tes katalog: setiap kunci `_t("...")` di kode wajib ada di katalog, dan tabel data (emoji, field DNS, profil ISP) wajib punya terjemahan.
+
 ## [0.24.0] - 2026-12-15
 
 ### Ditambahkan

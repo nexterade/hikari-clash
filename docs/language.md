@@ -13,7 +13,9 @@ CLI bisa memakai bahasa Indonesia (default) atau English. Penerjemahan dikerjaka
 | Bagian | EN |
 |---|---|
 | Menu utama, pemilih bahasa, pesan keluar/awal, pesan input umum (pilihan salah, y/n, "Tekan Enter") | ✅ |
-| Layar lain di CLI (Convert, Edit Configuration, Uji Bug, Box Utilities, Misc, dll) | ⏳ belum, tetap Indonesia |
+| Convert (URI ➜ Clash, Regenerate, Clash ➜ URI, impor node gratis), Edit Configuration (Port & Secret, template, DNS, profil ISP, Anti-Blokir, Emoji Node), Check Status | ✅ |
+| Layar lain di CLI (Uji Bug, Box Utilities, Misc, Validate / Audit, dll) | ⏳ belum, tetap Indonesia |
+| Pesan dari modul lain (validator, label preset DNS, contoh format DNS) | ⏳ belum, tetap Indonesia |
 | README | ✅ [README.en.md](../README.en.md) |
 | `docs/*.md` | ⏳ belum, tetap Indonesia |
 | Halaman NetStat | ✅ (EN/ID sejak awal) |
