@@ -3,6 +3,13 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.27.0] - 2026-12-16
+
+### Diubah
+- **Bahasa English tahap 3b:** layar **Uji Bug** (pilih node, field, mode, Lazy, hasil, perubahan), **Route Tester**, layar dalam **Sniffer** (generate, inspector, update CIDR, penangkap path), pilihan DNS operator, dan catatan config sniffer kini mengikuti pilihan bahasa.
+- `cancel` diterima selain `batal` di input daftar baris dan prompt Uji Bug.
+- Teks yang dihasilkan modul `bugtest.py` (alasan varian, laporan `.md`/`.txt`), status hasil tes node, pesan validator, label preset DNS, dan `docs/*.md` masih Indonesia.
+
 ## [0.26.0] - 2026-12-16
 
 ### Diubah

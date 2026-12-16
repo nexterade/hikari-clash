@@ -1410,7 +1410,7 @@ BUG_FIELD_MENU = [("sni", "SNI", "server_name TLS — mis. bug.example.com"),
 def _bug_progress(mode, done, total):
     if sys.stdout.isatty():
         label = {"tcp": "TCP/TLS", "mihomo": "Mihomo", "v2ray": "V2Ray/Xray"}.get(mode, mode)
-        sys.stdout.write(f"\r  {C.DIM}uji {label}: {done}/{total}{C.RESET}   "); sys.stdout.flush()
+        sys.stdout.write(f"\r  {C.DIM}{_t('bg.progress', label=label, done=done, total=total)}{C.RESET}   "); sys.stdout.flush()
         if done >= total:
             sys.stdout.write("\r" + " " * 40 + "\r")
 
@@ -1419,46 +1419,46 @@ def _bug_pick_nodes(nodes):
     """Index node yang diuji (Enter = semua) atau None kalau input salah."""
     if len(nodes) == 1:
         return [0]
-    print(f"  {C.DIM}Node yang bisa diuji:{C.RESET}")
+    print(f"  {C.DIM}{_t('bg.nodes_avail')}{C.RESET}")
     for i, n in enumerate(nodes, 1):
         print(f"  {C.CYAN}[{i}]{C.RESET} {truncate(str(n.get('name')), 24):<24} "
               f"{C.DIM}{str(n.get('type', '?')).upper():<6} {truncate(str(n.get('server')), 18)}{C.RESET}")
     while True:
-        raw = ask(f"{C.YELLOW}Node yang diuji (Enter = semua, atau 1,3; 0 = batal) ❯{C.RESET} ").strip()
+        raw = ask(f"{C.YELLOW}{_t('bg.nodes_prompt')}{C.RESET} ").strip()
         if not raw:
             return list(range(len(nodes)))
-        if raw.lower() in ("0", "batal"):
+        if raw.lower() in ("0", "batal", "cancel"):
             return None
         try:
             idx = sorted({int(x) - 1 for x in raw.replace(" ", "").split(",") if x})
         except ValueError:
-            err("Input tidak valid — pakai nomor dipisah koma."); continue
+            err(_t("bg.bad_list")); continue
         if not idx or any(not 0 <= i < len(nodes) for i in idx):
-            err(f"Nomor di luar daftar (1-{len(nodes)})."); continue
+            err(_t("bg.out_range", n=len(nodes))); continue
         return idx
 
 
 def _bug_pick_fields():
-    print(); section("Yang mau diuji")
-    for i, (_, label, hint) in enumerate(BUG_FIELD_MENU, 1):
-        print(f"  {C.CYAN}[{i}]{C.RESET} {label:<12} {C.DIM}{hint}{C.RESET}")
-    print(f"  {C.CYAN}[L]{C.RESET} {'Lazy Fast':<12} {C.DIM}otomatis: metode utama dari bug (tanpa pasangan bug × IP edge) — cepat{C.RESET}")
-    print(f"  {C.CYAN}[F]{C.RESET} {'Lazy Full':<12} {C.DIM}otomatis: semua metode (bisa puluhan ribu varian){C.RESET}")
+    print(); section(_t("bg.pick_title"))
+    for i, (fk, label, _h) in enumerate(BUG_FIELD_MENU, 1):
+        print(f"  {C.CYAN}[{i}]{C.RESET} {label:<12} {C.DIM}{_t('bg.h.' + fk)}{C.RESET}")
+    print(f"  {C.CYAN}[L]{C.RESET} {'Lazy Fast':<12} {C.DIM}{_t('bg.lz_fast_h')}{C.RESET}")
+    print(f"  {C.CYAN}[F]{C.RESET} {'Lazy Full':<12} {C.DIM}{_t('bg.lz_full_h')}{C.RESET}")
     print(sep(50))
     while True:
-        raw = ask(f"{C.YELLOW}Pilih (mis. 1,2,3 — Enter = SNI+Host+Address, L = Lazy Fast, F = Lazy Full, 0 = batal) ❯{C.RESET} ").strip() or "1,2,3"
+        raw = ask(f"{C.YELLOW}{_t('bg.pick_prompt')}{C.RESET} ").strip() or "1,2,3"
         if raw.lower() in ("l", "lazy", "fast"):
             return ["lazy"]
         if raw.lower() in ("f", "full"):
             return ["lazy", "full"]
-        if raw.lower() in ("0", "batal"):
+        if raw.lower() in ("0", "batal", "cancel"):
             return None
         try:
             nums = sorted({int(x) for x in raw.replace(" ", "").split(",") if x})
         except ValueError:
-            err("Input tidak valid — pakai nomor dipisah koma, atau L."); continue
+            err(_t("bg.bad_list_l")); continue
         if not nums or any(not 1 <= n <= len(BUG_FIELD_MENU) for n in nums):
-            err(f"Nomor di luar daftar (1-{len(BUG_FIELD_MENU)})."); continue
+            err(_t("bg.out_range", n=len(BUG_FIELD_MENU))); continue
         return [BUG_FIELD_MENU[n - 1][0] for n in nums]
 
 
@@ -1629,13 +1629,13 @@ def _pick_sniffer_tokens(field, label):
         return []
     shown = files[:SNIFFER_PICK_LIMIT]
     while True:
-        print(f"\n  {C.BOLD}Hasil sniffer{C.RESET} {C.DIM}(hasil/sniffer/) — pilih sebagai kandidat {label}:{C.RESET}")
-        print(f"  {C.DIM}Laporan .md bisa disunting dulu: hapus baris host yang tidak mau diuji.{C.RESET}")
+        print(f"\n  {C.BOLD}{_t('bg.sn_title')}{C.RESET} {C.DIM}{_t('bg.sn_sub', label=label)}{C.RESET}")
+        print(f"  {C.DIM}{_t('bg.sn_md')}{C.RESET}")
         for i, (fn, name) in enumerate(shown, 1):
             when = time.strftime("%d-%m %H:%M", time.localtime(os.path.getmtime(fn)))
             print(f"  {C.CYAN}[{i}]{C.RESET} {truncate(name, 34):<34} {C.DIM}{when}  {_human_size(os.path.getsize(fn))}{C.RESET}")
-        extra = f"  [L] semua ({len(files)})" if len(files) > len(shown) else ""
-        raw = ask(f"{C.YELLOW}File (nomor, pisah koma{extra}; Enter = lewati) ❯{C.RESET} ").strip().lower()
+        extra = _t("bg.sn_all", n=len(files)) if len(files) > len(shown) else ""
+        raw = ask(f"{C.YELLOW}{_t('bg.sn_prompt', extra=extra)}{C.RESET} ").strip().lower()
         if not raw:
             return []
         if raw == "l" and len(files) > len(shown):
@@ -1643,17 +1643,17 @@ def _pick_sniffer_tokens(field, label):
         try:
             nums = sorted({int(x) for x in raw.replace(" ", "").split(",") if x})
         except ValueError:
-            err("Input tidak valid — pakai nomor dipisah koma."); continue
+            err(_t("bg.bad_list")); continue
         if not nums or any(not 1 <= n <= len(shown) for n in nums):
-            err(f"Nomor di luar daftar (1-{len(shown)})."); continue
+            err(_t("bg.out_range", n=len(shown))); continue
         tokens = []
         for n in nums:
             fn, name = shown[n - 1]
             try:
                 tk = _sniffer_tokens_for(field, sniffer_file_candidates(fn))
             except (OSError, ValueError, Exception) as e:
-                warn(f"{name}: tidak terbaca — {e}"); continue
-            ok(f"{name}: {len(tk)} kandidat")
+                warn(_t("bg.sn_unreadable", name=name, e=e)); continue
+            ok(_t("bg.sn_n", name=name, n=len(tk)))
             tokens += tk
         return list(dict.fromkeys(tokens))
 
@@ -1663,9 +1663,9 @@ def _pick_profile_tokens(bt, profile, field, label):
     tokens = bt.profile_candidates(profile, field) if profile else []
     if not tokens:
         return []
-    print(f"\n  {C.BOLD}Profil {profile.get('operator') or '-'}{C.RESET} {C.DIM}— {len(tokens)} {label} yang pernah lolos: "
-          f"{truncate(', '.join(tokens[:4]), 44)}{' ...' if len(tokens) > 4 else ''}{C.RESET}")
-    if ask_yn(f"{C.YELLOW}Ikutkan sebagai kandidat {label}? (Y/n) ❯{C.RESET} ", default=True):
+    print(f"\n  {C.BOLD}{_t('bg.profile_hdr', op=profile.get('operator') or '-')}{C.RESET} "
+          f"{C.DIM}{_t('bg.profile_sub', n=len(tokens), label=label, sample=truncate(', '.join(tokens[:4]), 44), more=' ...' if len(tokens) > 4 else '')}{C.RESET}")
+    if ask_yn(f"{C.YELLOW}{_t('bg.profile_q', label=label)}{C.RESET} ", default=True):
         return tokens
     return []
 
@@ -1673,31 +1673,31 @@ def _pick_profile_tokens(bt, profile, field, label):
 def _bug_collect_candidates(bt, fields, profile=None):
     """Minta kandidat per field. Return {field: [nilai]} atau None kalau dibatalkan / kosong semua."""
     cands = {}
-    labels = {f: (l, h) for f, l, h in BUG_FIELD_MENU}
+    labels = {f: (l, _t('bg.h.' + f)) for f, l, _h in BUG_FIELD_MENU}
     for f in fields:
         label, hint = labels[f]
-        print(); section(f"Kandidat {label}")
+        print(); section(_t("bg.cand_title", label=label))
         from_sniffer = _pick_profile_tokens(bt, profile, f, label) + _pick_sniffer_tokens(f, label)
-        lines = _collect_lines([f"Paste daftar {label}, banyak sekaligus.",
+        lines = _collect_lines([_t("bg.paste_list", label=label),
                                 hint,
-                                "Pisah baris/spasi/koma. '@file.txt' = dari file.",
-                                "Enter kosong = selesai" + (" (hasil sniffer terpilih ikut dipakai)." if from_sniffer else ".")
-                                + " 'batal' = batalkan uji."])
+                                _t("bg.sep_hint"),
+                                _t("bg.enter_done") + (_t("bg.sn_used") if from_sniffer else ".")
+                                + _t("bg.cancel_test")])
         if lines is None:
             return None
         text, problems = bt.read_candidate_lines(from_sniffer + lines)
         for pr in problems:
-            warn(f"file tidak terbaca — {pr}")
+            warn(_t("bg.file_unreadable", pr=pr))
         good, bad = bt.parse_candidates(f, text)
         if bad:
-            warn(f"{len(bad)} token dilewati (tidak valid): {truncate(', '.join(map(str, bad[:6])), 44)}")
+            warn(_t("bg.tok_skipped", n=len(bad), s=truncate(', '.join(map(str, bad[:6])), 44)))
         if good:
-            ok(f"{len(good)} kandidat {label}")
+            ok(_t("bg.n_cand", n=len(good), label=label))
             cands[f] = good
         else:
-            print(f"  {C.DIM}{label}: kosong, dilewati.{C.RESET}")
+            print(f"  {C.DIM}{_t('bg.empty_skip', label=label)}{C.RESET}")
     if not cands:
-        err("Tidak ada kandidat yang valid."); return None
+        err(_t("bg.no_valid")); return None
     return cands
 
 
@@ -1705,13 +1705,8 @@ def _bug_collect_lazy(bt, profile=None):
     """Mode Lazy: minta bug, IP edge tambahan (opsional) dan port. Return {"bugs", "ips", "ports"} atau None (batal)."""
     got = {}
     for key, title, label, intro in (
-            ("bug", "Bug (Lazy)", "bug", ["Paste domain bug, banyak sekaligus (mis. instagram.com).",
-                                          "Bug berpath (mis. www.line.me/en) otomatis juga dicoba metode ganti path.",
-                                          "Pisah baris/spasi/koma. '@file.txt' = dari file.",
-                                          "Enter kosong = selesai. 'batal' = batalkan uji."]),
-            ("ip", "IP edge tambahan (opsional)", "IP edge", ["IP edge CDN, mis. 13.35.1.58 104.18.43.252.",
-                                                              "IP node & hasil resolve domain server ikut dicoba otomatis.",
-                                                              "Enter kosong = lewati."])):
+            ("bug", "Bug (Lazy)", "bug", [_t("bg.lz1"), _t("bg.lz2"), _t("bg.sep_hint"), _t("bg.lz4")]),
+            ("ip", _t("bg.extra_ip_title"), "IP edge", [_t("bg.ip1"), _t("bg.ip2"), _t("bg.ip3")])):
         print(); section(title)
         from_sniffer = _pick_profile_tokens(bt, profile, key, label) + _pick_sniffer_tokens(key, label)
         lines = _collect_lines(intro)
@@ -1719,85 +1714,84 @@ def _bug_collect_lazy(bt, profile=None):
             return None
         text, problems = bt.read_candidate_lines(from_sniffer + lines)
         for pr in problems:
-            warn(f"file tidak terbaca — {pr}")
+            warn(_t("bg.file_unreadable", pr=pr))
         good, bad = bt.parse_candidates(key, text)
         if bad:
-            warn(f"{len(bad)} token dilewati (tidak valid): {truncate(', '.join(map(str, bad[:6])), 44)}")
+            warn(_t("bg.tok_skipped", n=len(bad), s=truncate(', '.join(map(str, bad[:6])), 44)))
         if good:
-            ok(f"{len(good)} {label}")
+            ok(_t("bg.n_label", n=len(good), label=label))
         got[key] = good
     if not got["bug"]:
-        warn("Tanpa bug: hanya metode yang tidak butuh bug yang dicoba.")
+        warn(_t("bg.no_bug_warn"))
     while True:
-        raw = ask(f"{C.YELLOW}Port (Enter = {','.join(map(str, bt.DEFAULT_LAZY_PORTS))}) ❯{C.RESET} ").strip()
+        raw = ask(f"{C.YELLOW}{_t('bg.port_prompt', d=','.join(map(str, bt.DEFAULT_LAZY_PORTS)))}{C.RESET} ").strip()
         ports, bad = bt.parse_candidates("port", raw) if raw else ([], [])
         if raw and (bad or not ports):
-            err("Port tidak valid: " + truncate(", ".join(map(str, bad)) or raw, 40) + " (1-65535, pisah spasi/koma)."); continue
+            err(_t("bg.port_bad", s=truncate(", ".join(map(str, bad)) or raw, 40))); continue
         break
     return {"bugs": got["bug"], "ips": got["ip"], "ports": ports or list(bt.DEFAULT_LAZY_PORTS)}
 
 
 def _bug_choose_modes(bt):
     """Pilih mode + siapkan core. Return (modes, opts) atau None."""
-    print(); section("Mode Tes")
+    print(); section(_t("bg.mode_title"))
     mih = bt.find_mihomo()
     v2core, v2flavor = bt.find_v2ray()
-    print(f"  {C.CYAN}[1]{C.RESET} TCP/TLS     {C.DIM}cepat, tanpa core (WS: cek balasan HTTP 101){C.RESET}")
-    print(f"  {C.CYAN}[2]{C.RESET} Mihomo      {C.DIM}tes sungguhan lewat core — "
-          f"{'ditemukan' if mih else 'belum ada, bisa diunduh otomatis'}{C.RESET}")
-    print(f"  {C.CYAN}[3]{C.RESET} V2Ray/Xray  {C.DIM}tes sungguhan lewat core — "
-          f"{(v2flavor + ' ditemukan') if v2core else 'tidak ditemukan'}{C.RESET}")
-    print(f"  {C.DIM}Boleh lebih dari satu (mis. 1,2): varian harus lolos semua mode, urut dari yang termurah.{C.RESET}")
+    print(f"  {C.CYAN}[1]{C.RESET} TCP/TLS     {C.DIM}{_t('bg.m1h')}{C.RESET}")
+    print(f"  {C.CYAN}[2]{C.RESET} Mihomo      {C.DIM}{_t('bg.m_real')}"
+          f"{_t('bg.found') if mih else _t('bg.mih_missing')}{C.RESET}")
+    print(f"  {C.CYAN}[3]{C.RESET} V2Ray/Xray  {C.DIM}{_t('bg.m_real')}"
+          f"{_t('bg.v2_found', flavor=v2flavor) if v2core else _t('bg.not_found')}{C.RESET}")
+    print(f"  {C.DIM}{_t('bg.multi_hint')}{C.RESET}")
     print(sep(50))
     while True:
-        raw = ask(f"{C.YELLOW}Pilih mode (Enter = 2, 0 = batal) ❯{C.RESET} ").strip() or "2"
-        if raw.lower() in ("0", "batal"):
+        raw = ask(f"{C.YELLOW}{_t('bg.mode_prompt')}{C.RESET} ").strip() or "2"
+        if raw.lower() in ("0", "batal", "cancel"):
             return None
         try:
             nums = sorted({int(x) for x in raw.replace(" ", "").split(",") if x})
         except ValueError:
-            err("Input tidak valid — pakai 1, 2, 3 (boleh dipisah koma)."); continue
+            err(_t("bg.mode_bad_input")); continue
         if not nums or any(n not in (1, 2, 3) for n in nums):
-            err("Pilihan tidak valid — hanya 1, 2, 3."); continue
+            err(_t("bg.mode_bad_choice")); continue
         break
     modes = [bt.MODES[n - 1] for n in nums]
     opts = {}
     if "mihomo" in modes:
         if not mih:
-            if not ask_yn(f"  Core Mihomo belum ada. Unduh otomatis dari GitHub? (Y/n) ❯ ", default=True):
+            if not ask_yn(_t("bg.mih_dl_q"), default=True):
                 return None
             mih = bt.download_mihomo()
             if not mih:
-                err("Core Mihomo tidak tersedia (unduhan gagal). Pakai mode TCP/TLS, atau taruh binary di ./bin/mihomo."); return None
+                err(_t("bg.mih_dl_fail")); return None
         opts["mihomo_core"] = mih
     if "v2ray" in modes:
         if not v2core:
-            err("Core xray/v2ray tidak ditemukan. Taruh binary 'xray' (atau 'v2ray' >= 5) di PATH atau ./bin/, "
-                "atau set HIKARI_XRAY=/path/ke/xray.")
+            err(_t("bg.v2_missing"))
             return None
         opts["v2ray_core"], opts["v2ray_flavor"] = v2core, v2flavor
     while True:
-        raw = ask(f"{C.YELLOW}Timeout per tes, detik (Enter = 5, maks 30) ❯{C.RESET} ").strip()
+        raw = ask(f"{C.YELLOW}{_t('bg.timeout_prompt')}{C.RESET} ").strip()
         if not raw:
             opts["timeout"] = 5.0; break
         if raw.replace(".", "", 1).isdigit() and float(raw) > 0:
             opts["timeout"] = float(raw); break
-        err(f"'{truncate(raw, 20)}' bukan angka detik yang valid.")
+        err(_t("bg.timeout_bad", raw=truncate(raw, 20)))
     if opts["timeout"] > 30:
-        warn("Timeout dibatasi 30 detik: API Mihomo menolak nilai di atas 32 detik dengan error 'Body invalid'.")
+        warn(_t("bg.timeout_cap"))
         opts["timeout"] = 30.0
     if "tcp" in modes or "mihomo" in modes:
         ips = _pick_operator_dns("bugtest")
         if ips:
             opts["dns_servers"] = ips
-            print(f"  {C.DIM}DNS operator {', '.join(ips)} dipakai untuk me-resolve address node & kandidat (TCP/TLS dan Mihomo).{C.RESET}")
+            print(f"  {C.DIM}{_t('bg.dns_used', ips=', '.join(ips))}{C.RESET}")
     return modes, opts
 
 
 def _bug_show_lazy(bt, rows, limit=5):
     """Hasil mode Lazy untuk satu node: metode/kombinasi tercepat yang lolos + tabel per metode (muat di layar sempit)."""
     good = sorted((v for v in rows if v["ok"]), key=lambda v: (v["ms"] or 10 ** 9, v["id"]))
-    print(f"    {'Lazy':<11} : {C.GREEN if good else C.RED}{len(good)}/{len(rows)} lolos{C.RESET}")
+    print(f"    {'Lazy':<11} : {C.GREEN if good else C.RED}{_t('bg.pass_n', a=len(good), b=len(rows))}{C.RESET}")
     for v in good[:limit]:
         lz = v["fields"]["lazy"]
         print(f"      {C.GREEN}✓{C.RESET} {lz['method']} · port {lz['port']} {C.DIM}{(str(v['ms']) + 'ms') if v['ms'] else ''}{C.RESET}")
@@ -1807,8 +1801,8 @@ def _bug_show_lazy(bt, rows, limit=5):
         if lz.get("path"):
             print(f"        {C.DIM}path    {lz['path']}{C.RESET}")
     if len(good) > limit:
-        print(f"      {C.DIM}... +{len(good) - limit} lainnya (lihat file hasil){C.RESET}")
-    print(f"      {C.DIM}per metode (S=server B=bug IP=IP edge W=bug.server):{C.RESET}")
+        print(f"      {C.DIM}{_t('bg.more_file', n=len(good) - limit)}{C.RESET}")
+    print(f"      {C.DIM}{_t('bg.per_method')}{C.RESET}")
     for r in bt.lazy_summary(rows):
         mark = f"{C.GREEN}✓{C.RESET}" if r["ok"] else f"{C.RED}✗{C.RESET}"
         print(f"      {mark} {r['method']:<18} {C.DIM}{r['ok']}/{r['tested']}{C.RESET}")
@@ -1819,7 +1813,7 @@ def _bug_show_passing_bugs(bt, variants):
     lines = bt.passing_bugs_lines(variants)
     if not lines:
         return
-    print(); section("Bug yang lolos")
+    print(); section(_t("bg.passing"))
     for kind, text in lines:
         if kind == "node":
             print(f"  {C.BOLD}{text}{C.RESET}")
@@ -1832,7 +1826,7 @@ def _bug_show_passing_bugs(bt, variants):
 
 
 def _bug_show_results(bt, variants, modes, limit=12):
-    print(); section("Hasil Uji")
+    print(); section(_t("bg.results"))
     names = {}
     for v in variants:
         names.setdefault(v["base"], v["base_name"])
@@ -1841,9 +1835,9 @@ def _bug_show_results(bt, variants, modes, limit=12):
         print(f"  {C.BOLD}{names[bi]}{C.RESET}")
         if base:
             if base["ok"]:
-                print(f"    config asli : {C.GREEN}✓ OK{C.RESET} {C.DIM}{base['ms'] or ''}{'ms' if base['ms'] else ''}{C.RESET}")
+                print(f"    {_t('bg.orig'):<11} : {C.GREEN}✓ OK{C.RESET} {C.DIM}{base['ms'] or ''}{'ms' if base['ms'] else ''}{C.RESET}")
             else:
-                print(f"    config asli : {C.RED}✗ gagal{C.RESET} {C.DIM}{truncate(base['reason'], 30)}{C.RESET}")
+                print(f"    {_t('bg.orig'):<11} : {C.RED}✗ {_t('bg.failed_w')}{C.RESET} {C.DIM}{truncate(base['reason'], 30)}{C.RESET}")
         for kind in bt.RESULT_KINDS:
             rows = [v for v in variants if v["base"] == bi and v["kind"] == kind]
             if not rows:
@@ -1852,26 +1846,25 @@ def _bug_show_results(bt, variants, modes, limit=12):
                 _bug_show_lazy(bt, rows)
                 continue
             good = sorted((v for v in rows if v["ok"]), key=lambda v: (v["ms"] or 10 ** 9, v["id"]))
-            label = bt.FIELD_LABEL.get(kind, "Gabungan")
+            label = bt.FIELD_LABEL.get(kind, _t("bg.combined"))
             col = C.GREEN if good else C.RED
-            print(f"    {label:<11} : {col}{len(good)}/{len(rows)} lolos{C.RESET}")
+            print(f"    {label:<11} : {col}{_t('bg.pass_n', a=len(good), b=len(rows))}{C.RESET}")
             for v in good[:limit]:
                 print(f"      {C.GREEN}✓{C.RESET} {bt.describe_fields(v)} {C.DIM}{(str(v['ms']) + 'ms') if v['ms'] else ''}{C.RESET}")
             if len(good) > limit:
-                print(f"      {C.DIM}... +{len(good) - limit} lainnya (lihat file hasil){C.RESET}")
+                print(f"      {C.DIM}{_t('bg.more_file', n=len(good) - limit)}{C.RESET}")
     _bug_show_passing_bugs(bt, variants)
     total_ok = len(bt.passing(variants))
     n_tested = sum(1 for v in variants if v["kind"] != "base")
-    print(f"\n  {C.GREEN}{total_ok} varian lolos{C.RESET} dari {n_tested} diuji")
+    print(f"\n  {C.GREEN}{_t('bg.variants_pass', n=total_ok)}{C.RESET} {_t('bg.of_tested', n=n_tested)}")
     if any(v["kind"] == "base" and not v["ok"] for v in variants) and total_ok == 0:
-        print(f"  {C.DIM}Config asli juga gagal — server/UUID mungkin mati atau jaringan ini memblokirnya; "
-              f"varian ikut gagal karena itu.{C.RESET}")
+        print(f"  {C.DIM}{_t('bg.base_failed_long')}{C.RESET}")
 
 
 def _bug_show_changes(bt, changes, recs, variants, limit=6):
     """Rekomendasi + varian yang dulu lolos tapi sekarang gagal (dari profil operator)."""
     if recs:
-        print(); section("Rekomendasi")
+        print(); section(_t("bg.recs"))
         for r in recs:
             v = r["variant"]
             ms = f"{v['ms']}ms" if v["ms"] else ""
@@ -1879,13 +1872,13 @@ def _bug_show_changes(bt, changes, recs, variants, limit=6):
                   f"{C.DIM}{ms:>7} · {r['riwayat']}{C.RESET}")
     reg = changes["regresi"]
     if reg:
-        print(); section("Dulu lolos, sekarang gagal")
+        print(); section(_t("bg.regress"))
         if any(v["kind"] == "base" and not v["ok"] for v in variants):
-            print(f"  {C.DIM}Config asli juga gagal — bisa jadi server/jaringan, bukan bug-nya.{C.RESET}")
+            print(f"  {C.DIM}{_t('bg.base_failed_short')}{C.RESET}")
         for r in reg[:limit]:
-            print(f"  {C.YELLOW}!{C.RESET} {truncate(r['detail'], 36):<36} {C.DIM}lolos terakhir {r['terakhir_lolos'][:10]}{C.RESET}")
+            print(f"  {C.YELLOW}!{C.RESET} {truncate(r['detail'], 36):<36} {C.DIM}{_t('bg.last_pass', d=r['terakhir_lolos'][:10])}{C.RESET}")
         if len(reg) > limit:
-            print(f"  {C.DIM}... +{len(reg) - limit} lainnya (lihat report.md){C.RESET}")
+            print(f"  {C.DIM}{_t('bg.more_report', n=len(reg) - limit)}{C.RESET}")
 
 
 def feature_bugtest(nodes):
@@ -1894,9 +1887,9 @@ def feature_bugtest(nodes):
     bt = _import_tool("bugtest")
     if not bt:
         pause(); return None
-    clear_screen(); banner(); section("Uji Bug / Custom Config")
-    print(f"  {C.DIM}Uji banyak SNI / Host / Address sekaligus pada node ini: apakah masih bisa konek.")
-    print(f"  Yang lolos jadi node varian + file YAML siap dipakai di mihomo/v2ray.{C.RESET}\n")
+    clear_screen(); banner(); section(_t("bg.title"))
+    print(f"  {C.DIM}{_t('bg.intro1')}")
+    print(f"  {_t('bg.intro2')}{C.RESET}\n")
     picked = _bug_pick_nodes(nodes)
     if picked is None:
         time.sleep(1.2); return None
@@ -1906,7 +1899,7 @@ def feature_bugtest(nodes):
     profile_file = bt.profile_path(BASE_DIR, operator)
     profile = bt.load_profile(profile_file, operator)
     if profile["entri"]:
-        print(f"  {C.DIM}Profil {operator}: {len(profile['entri'])} bug tersimpan dari uji sebelumnya.{C.RESET}")
+        print(f"  {C.DIM}{_t('bg.profile_n', op=operator, n=len(profile['entri']))}{C.RESET}")
     fields = _bug_pick_fields()
     if fields is None:
         time.sleep(1.2); return None
@@ -1927,29 +1920,25 @@ def feature_bugtest(nodes):
     modes, opts = chosen
 
     if lazy:
-        print(f"\n  {C.DIM}Lazy {bt.LAZY_MODE_LABEL[lazy_mode]}. Menyusun metode (me-resolve IP edge dari domain server)...{C.RESET}")
+        print(f"\n  {C.DIM}{_t('bg.lazy_build', label=_t('bg.lazy_' + lazy_mode))}{C.RESET}")
         opts["lazy_mode"] = lazy_mode
         variants, skipped = bt.build_lazy_variants(tested, lz["bugs"], lz["ports"], lz["ips"], opts)
     else:
         variants, skipped = bt.build_variants(tested, cands)
     for _, name, field, why in skipped:
-        warn(f"{truncate(name, 24)}: {bt.FIELD_LABEL[field]} dilewati — {why}")
+        warn(_t("bg.skipped_f", name=truncate(name, 24), label=bt.FIELD_LABEL[field], why=why))
     n_var = sum(1 for v in variants if v["kind"] != "base")
     if not n_var:
-        err("Tidak ada varian yang bisa dibuat (semua kandidat sama dengan config asli atau tidak berlaku)."); pause(); return None
-    print(f"\n  {len(tested)} node · {n_var} varian + {len(tested)} config asli · mode "
-          f"{' + '.join(bt.MODE_LABEL[m] for m in modes)}")
+        err(_t("bg.no_variants")); pause(); return None
+    print(f"\n  {_t('bg.summary', a=len(tested), b=n_var, modes=' + '.join(bt.MODE_LABEL[m] for m in modes))}")
     if n_var > 400:
-        warn("Jumlah tes besar — bisa lama.")
+        warn(_t("bg.big"))
         if lazy:
-            print(f"  {C.DIM}Biasanya karena perkalian {len(lz['bugs'])} bug × IP edge (tambahan + hasil resolve) × "
-                  f"{len(lz['ports'])} port di metode berbasis IP, dihitung untuk tiap node.{C.RESET}")
-            hint = ("Kurangi: pilih node lebih sedikit atau buang host/IP tak relevan dari file .md sniffer."
-                    if lazy_mode == "fast" else
-                    "Kurangi: pakai Lazy Fast ([L]), pilih node lebih sedikit, buang host/IP dari .md sniffer, atau lewati IP edge.")
+            print(f"  {C.DIM}{_t('bg.big_why', bugs=len(lz['bugs']), ports=len(lz['ports']))}{C.RESET}")
+            hint = (_t("bg.big_fast") if lazy_mode == "fast" else _t("bg.big_full"))
             print(f"  {C.DIM}{hint}{C.RESET}")
-        print(f"  {C.DIM}Ctrl+C kapan saja: varian yang sudah lolos tetap dihasilkan (hasil sementara).{C.RESET}")
-    if not ask_yn(f"{C.YELLOW}Mulai? (Y/n) ❯{C.RESET} ", default=True):
+        print(f"  {C.DIM}{_t('bg.ctrlc')}{C.RESET}")
+    if not ask_yn(f"{C.YELLOW}{_t('bg.start_q')}{C.RESET} ", default=True):
         return None
 
     print()
@@ -1961,16 +1950,16 @@ def feature_bugtest(nodes):
             interrupted = True                      # hasil sementara: varian yang sudah selesai tetap dipakai
         if not interrupted:
             if bt.tcp_intercepted(variants):
-                warn("Hampir semua TCP connect <3 ms: koneksi dijawab Box/Nikki/VPN lokal. Matikan dulu atau pakai mode Mihomo/V2Ray.")
+                warn(_t("bg.intercepted"))
             combos = [] if lazy else bt.make_combos(variants)
-            if combos and ask_yn(f"\n{C.YELLOW}Uji juga gabungan terbaik tiap field ({len(combos)} node)? (Y/n) ❯{C.RESET} ", default=True):
+            if combos and ask_yn(f"\n{C.YELLOW}{_t('bg.combo_q', n=len(combos))}{C.RESET} ", default=True):
                 try:
                     bt.test_variants(combos, modes, opts, progress=_bug_progress)
                 except KeyboardInterrupt:
                     interrupted = True
                 variants += combos
     except RuntimeError as e:
-        err(f"Uji gagal: {e}"); pause(); return None
+        err(_t("bg.test_failed", e=e)); pause(); return None
     except KeyboardInterrupt:
         print()                                     # Ctrl+C di pertanyaan gabungan: lanjut dengan hasil yang ada
     interrupt_meta = None
@@ -1980,10 +1969,9 @@ def feature_bugtest(nodes):
         variants = [v for v in variants if not v.get("untested")]
         done = sum(1 for v in variants if v["kind"] != "base")
         interrupt_meta = {"done": done, "total": total}
-        warn(f"Uji dihentikan: {done} dari {total} varian sempat diuji. Hasil di bawah hanya dari yang sudah selesai; "
-             f"sisanya tidak dihitung gagal dan tidak masuk profil.")
+        warn(_t("bg.interrupted", done=done, total=total))
         if not variants:
-            warn("Belum ada yang selesai diuji."); pause(); return None
+            warn(_t("bg.none_done")); pause(); return None
 
     _bug_show_results(bt, variants, modes)
     ok_v = bt.passing(variants)
@@ -2023,27 +2011,27 @@ def feature_bugtest(nodes):
             with open(os.path.join(out_dir, "bug-ok-phantom-uri.txt"), "w", encoding="utf-8") as f:
                 f.write("\n".join(ph_uris) + "\n")
             files.insert(-1, ("bug-ok-phantom-uri.txt", len(ph_uris)))
-        print(f"\n  {C.GREEN}✓{C.RESET} Hasil tersimpan di:\n    {C.BOLD}{C.CYAN}{out_dir}/{C.RESET}")
+        print(f"\n  {C.GREEN}✓{C.RESET} {_t('bg.saved_to')}\n    {C.BOLD}{C.CYAN}{out_dir}/{C.RESET}")
         for fn, n in files:
             print(f"    {C.DIM}├── {fn}{f'  ({n} node)' if n else ''}{C.RESET}")
     except OSError as e:
-        warn(f"File hasil tidak bisa ditulis ({e.strerror or e}) — varian tetap bisa dipakai di bawah.")
+        warn(_t("bg.write_fail", e=e.strerror or e))
     try:
         bt.update_profile(profile, variants, when)
         bt.save_profile(profile_file, profile)
-        print(f"  {C.DIM}Profil {operator} diperbarui → {os.path.relpath(profile_file, SCRIPT_DIR)}{C.RESET}")
+        print(f"  {C.DIM}{_t('bg.profile_upd', op=operator, path=os.path.relpath(profile_file, SCRIPT_DIR))}{C.RESET}")
     except OSError as e:
-        warn(f"Profil bug tidak bisa disimpan ({e.strerror or e}).")
+        warn(_t("bg.profile_fail", e=e.strerror or e))
 
     if not ok_v:
         pause(); return None
-    print(); section("Pakai varian yang lolos")
-    print(f"  {C.CYAN}[1]{C.RESET} Tambahkan {len(ok_v)} varian ke daftar node {C.DIM}(node asli tetap){C.RESET}")
-    print(f"  {C.CYAN}[2]{C.RESET} Ganti node asli yang punya varian lolos dengan varian-nya")
+    print(); section(_t("bg.use_title"))
+    print(f"  {C.CYAN}[1]{C.RESET} {_t('bg.use1', n=len(ok_v))} {C.DIM}{_t('bg.use1h')}{C.RESET}")
+    print(f"  {C.CYAN}[2]{C.RESET} {_t('bg.use2')}")
     if recs:
-        print(f"  {C.CYAN}[R]{C.RESET} Pakai rekomendasi saja {C.DIM}({len(recs)} terbaik, 1 per node; node asli diganti){C.RESET}")
-    print(f"  {C.CYAN}[3]{C.RESET} Jangan dipakai {C.DIM}(cukup file hasil di atas){C.RESET}")
-    pick = ask_choice(f"{C.YELLOW}Pilih (Enter = 1) ❯{C.RESET} ", ("1", "2", "r", "3") if recs else ("1", "2", "3"), default="1")
+        print(f"  {C.CYAN}[R]{C.RESET} {_t('bg.user')} {C.DIM}{_t('bg.userh', n=len(recs))}{C.RESET}")
+    print(f"  {C.CYAN}[3]{C.RESET} {_t('bg.use3')} {C.DIM}{_t('bg.use3h')}{C.RESET}")
+    pick = ask_choice(f"{C.YELLOW}{_t('bg.pick_use')}{C.RESET} ", ("1", "2", "r", "3") if recs else ("1", "2", "3"), default="1")
     if pick == "r":
         use = [r["variant"] for r in recs]
         return {"nodes": [bt.clean_node(v["node"]) for v in use], "drop": {picked[v["base"]] for v in use},
@@ -2068,7 +2056,7 @@ def _collect_lines(prompt_lines):
             s = input(f"{C.CYAN}❯{C.RESET} ")
         except EOFError:
             break
-        if s.strip().lower() in ("batal", "batalkan"):
+        if s.strip().lower() in ("batal", "batalkan", "cancel"):
             return None
         if s.strip() == "":
             break
@@ -3700,17 +3688,17 @@ def feature_misc_route():
     clear_screen(); banner("MISC"); section("Route Tester")
     tpl = find_template()
     if not tpl:
-        err("Template tidak ditemukan."); pause(); return
-    plat = ask_platform(note=f"   {C.DIM}(rule beda: WIFI hanya ada di Box){C.RESET}" if "box" in active_platforms() else "")
+        err(_t("va.tpl_missing")); pause(); return
+    plat = ask_platform(note=f"   {C.DIM}{_t('rt.note')}{C.RESET}" if "box" in active_platforms() else "")
     try:
         cfg, _ = build_config(read_text(tpl), plat)
     except Exception as e:
-        err(f"Gagal build config: {e}"); pause(); return
-    print(f"\n  {C.DIM}Template: {os.path.basename(tpl)} · ruleset: ruleset/ · tanpa DNS lookup (offline).")
-    print(f"  Contoh: youtube.com   chatgpt.com:443   1.1.1.1   udp://example.com:443{C.RESET}")
+        err(_t("rt.build_fail", e=e)); pause(); return
+    print(f"\n  {C.DIM}{_t('rt.info', name=os.path.basename(tpl))}")
+    print(f"  {_t('rt.examples')}{C.RESET}")
     seen_skips = set()                       # peringatan "tidak bisa dievaluasi" cukup sekali per sesi
     while True:
-        target = ask(f"\n{C.YELLOW}Domain/IP (Enter = selesai) ❯{C.RESET} ").strip()
+        target = ask(f"\n{C.YELLOW}{_t('rt.prompt')}{C.RESET} ").strip()
         if not target:
             return
         res = rt.route(cfg, RULESET_SOURCE, target)
@@ -3719,15 +3707,15 @@ def feature_misc_route():
         f = res["final"]
         if f:
             ok(f"group {C.BOLD}{f['group']}{C.RESET}   ← {f['rule']}")
-            print(f"    {C.DIM}cocok: {f['detail']}{C.RESET}")
+            print(f"    {C.DIM}{_t('rt.match', detail=f['detail'])}{C.RESET}")
         else:
-            warn("tidak ada rule yang cocok (jatuh ke DIRECT)")
+            warn(_t("rt.no_match"))
         for sh in res["shadowed"]:
-            print(f"    {C.DIM}tertimpa: {sh['rule']}  → {sh['group']}{C.RESET}")
+            print(f"    {C.DIM}{_t('rt.shadowed', rule=sh['rule'], group=sh['group'])}{C.RESET}")
         for sk in res["skipped"]:
             if sk not in seen_skips:
                 seen_skips.add(sk)
-                warn(f"tidak bisa dievaluasi (dicatat sekali): {truncate(sk, 90)}")
+                warn(_t("rt.skipped", sk=truncate(sk, 90)))
         for name, why in res["load_errors"].items():
             warn(f"provider {name}: {why}")
 
@@ -3837,8 +3825,7 @@ def add_catcher(cfg, host="127.0.0.1", port=CATCHER_PORT, enabled=True):
             idx = i + 1
     for j, pt in enumerate(CATCHER_HTTP_PORTS):
         rules.insert(idx + j, f"DST-PORT,{pt},{CATCHER_GROUP}")
-    return [f"Penangkap path: port HTTP polos ({', '.join(map(str, CATCHER_HTTP_PORTS))}) → proxy http {host}:{port} "
-            f"(jalankan penangkap di Sniffer Only > Inspector atau menu Penangkap Path; Termux harus dikecualikan dari Box)"]
+    return [_t("sg.n_catcher", ports=', '.join(map(str, CATCHER_HTTP_PORTS)), host=host, port=port)]
 
 
 def build_sniffer_config(platform, with_asn=False, secret_mode="template", template_path=None, operator_dns=None,
@@ -3859,18 +3846,17 @@ def build_sniffer_config(platform, with_asn=False, secret_mode="template", templ
             if operator_scope == "all":
                 dns["nameserver"] = list(ips)
                 dns.pop("nameserver-policy", None)
-                notes.append(f"SEMUA domain di-resolve lewat DNS operator {', '.join(ips)} (tanpa DoH). "
-                             "Kalau DNS itu tidak terjangkau (mis. pindah jaringan), semua koneksi akan gagal resolve")
+                notes.append(_t("sg.n_all", ips=', '.join(ips)))
             else:
                 policy = dns.setdefault("nameserver-policy", {})
                 for d in OPERATOR_DOMAINS:
                     policy["+." + d] = list(ips)
-                notes.append(f"DNS operator {', '.join(ips)} dipakai untuk {len(OPERATOR_DOMAINS)} domain aplikasi provider (nameserver-policy)")
+                notes.append(_t("sg.n_policy", ips=', '.join(ips), n=len(OPERATOR_DOMAINS)))
     if with_asn:
         cfg.setdefault("geox-url", {})["asn"] = SNIFFER_ASN_URL
         rules = cfg.setdefault("rules", [])
         rules.insert(1 if rules and str(rules[0]).startswith("GEOIP,ZZ") else 0, "IP-ASN,0,DIRECT")
-        notes.append("ASN aktif: core akan mengunduh GeoLite2-ASN.mmdb (kuota reguler) saat start")
+        notes.append(_t("sg.n_asn"))
     if catcher:
         chost, cport = catcher if isinstance(catcher, (tuple, list)) else (catcher, CATCHER_PORT)
         notes += add_catcher(cfg, chost, cport)
@@ -3915,9 +3901,9 @@ def _ask_name(prompt, default_hint):
         name = safe_name(raw)
         if name:
             if name != raw:
-                print(f"  {C.DIM}dipakai: {name}{C.RESET}")
+                print(f"  {C.DIM}{_t('sg.used_name', name=name)}{C.RESET}")
             return name
-        err(f"Nama '{truncate(raw, 20)}' tidak valid (pakai huruf/angka). Enter = {default_hint}.")
+        err(_t("sg.bad_name", raw=truncate(raw, 20), hint=default_hint))
 
 
 def _pick_platform(default="b"):
@@ -3927,89 +3913,89 @@ def _pick_platform(default="b"):
 def _pick_operator_dns(context="sniffer"):
     """Menu DNS operator (config sniffer atau Uji Bug). Return list IP (kosong = lewati)."""
     if context == "bugtest":
-        print(f"\n  {C.DIM}Address node dan kandidat di-resolve lewat resolver sistem. Di jaringan operator, IP gratis (cache milik{C.RESET}")
-        print(f"  {C.DIM}operator) hanya dijawab DNS operator; DNS publik/DoH memberi IP lain sehingga uji bisa salah gagal.{C.RESET}")
-        print(f"  {C.DIM}Matikan Box saat uji: Box membelokkan semua DNS ke DoH publik.{C.RESET}\n")
+        print(f"\n  {C.DIM}{_t('od.b1')}{C.RESET}")
+        print(f"  {C.DIM}{_t('od.b2')}{C.RESET}")
+        print(f"  {C.DIM}{_t('od.b3')}{C.RESET}\n")
     else:
-        print(f"\n  {C.DIM}Aplikasi provider dan paket aplikasi (MyXL, by.U, Spotify, Instagram, dsb) bisa mati saat Box aktif: DNS-nya{C.RESET}")
-        print(f"  {C.DIM}dibelokkan ke DoH publik, padahal IP gratisnya (cache milik operator) hanya dijawab DNS operator.{C.RESET}\n")
-    print(f"  {C.BOLD}DNS operator{C.RESET}")
-    print(f"    [D] Deteksi dari perangkat (butuh root)")
+        print(f"\n  {C.DIM}{_t('od.s1')}{C.RESET}")
+        print(f"  {C.DIM}{_t('od.s2')}{C.RESET}\n")
+    print(f"  {C.BOLD}{_t('od.title')}{C.RESET}")
+    print(f"    {_t('od.detect')}")
     for i, (_, label, ips, verified) in enumerate(OPERATOR_DNS_PRESETS, 1):
         if ips:
-            print(f"    [{i}] {label:<22} {', '.join(ips)}  {C.DIM}(terverifikasi){C.RESET}")
+            print(f"    [{i}] {label:<22} {', '.join(ips)}  {C.DIM}{_t('od.verified')}{C.RESET}")
         else:
-            print(f"    [{i}] {label:<22} {C.DIM}IP belum terverifikasi → pakai [D] atau [M]{C.RESET}")
-    print(f"    [M] Isi manual    {C.DIM}Enter = lewati{C.RESET}")
+            print(f"    [{i}] {label:<22} {C.DIM}{_t('od.unverified')}{C.RESET}")
+    print(f"    {_t('od.manual'):<16}{C.DIM}{_t('od.skip')}{C.RESET}")
     while True:
         ch = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip().lower()
         if not ch:
             return []
         if ch == "d":
-            spinner("Membaca DNS perangkat", 0.4)
+            spinner(_t("od.reading"), 0.4)
             found = detect_system_dns()
             if not found:
-                warn("Tidak terbaca (butuh root / izin su untuk Termux). Pakai [M] atau pilih preset."); continue
+                warn(_t("od.unread")); continue
             for i, (iface, ips) in enumerate(found, 1):
-                kind = "seluler" if iface.lower().startswith(_MOBILE_IFACE) else "lainnya"
+                kind = _t("od.mobile") if iface.lower().startswith(_MOBILE_IFACE) else _t("od.other")
                 print(f"    {i}) {iface:<14} {', '.join(ips)}  {C.DIM}({kind}){C.RESET}")
-            pick = ask(f"{C.YELLOW}Nomor (Enter = 1, 0 = batal) ❯{C.RESET} ").strip()
+            pick = ask(f"{C.YELLOW}{_t('od.num_prompt')}{C.RESET} ").strip()
             if pick == "0":
                 continue
             idx = int(pick) - 1 if pick.isdigit() and 1 <= int(pick) <= len(found) else 0
             return found[idx][1]
         if ch == "m":
-            raw = ask(f"{C.YELLOW}IP DNS (spasi/koma) ❯{C.RESET} ").strip()
+            raw = ask(f"{C.YELLOW}{_t('od.ip_prompt')}{C.RESET} ").strip()
             ips, bad = parse_operator_dns(raw)
             if bad or not ips:
-                err(f"Bukan IP yang valid: {', '.join(bad) or raw}"); continue
+                err(_t("od.bad_ip", s=', '.join(bad) or raw)); continue
             return ips
         if ch.isdigit() and 1 <= int(ch) <= len(OPERATOR_DNS_PRESETS):
             ips = OPERATOR_DNS_PRESETS[int(ch) - 1][2]
             if ips:
                 return list(ips)
-            warn("Preset ini belum punya IP terverifikasi. Pakai [D] atau [M]."); continue
-        err("Pilihan tidak dikenal.")
+            warn(_t("od.preset_noip")); continue
+        err(_t("od.unknown"))
 
 
 def _sniffer_generate():
     clear_screen(); banner("MISC"); section("Sniffer Only — Generate Config")
     if not os.path.isfile(SNIFFER_TEMPLATE):
-        err(f"Template tidak ditemukan: {os.path.relpath(SNIFFER_TEMPLATE, SCRIPT_DIR)}"); pause(); return
-    print(f"  {C.DIM}Tanpa node, semua trafik DIRECT lewat kuota reguler. Hanya mengintip koneksi.{C.RESET}\n")
+        err(_t("sg.tpl", path=os.path.relpath(SNIFFER_TEMPLATE, SCRIPT_DIR))); pause(); return
+    print(f"  {C.DIM}{_t('sg.intro')}{C.RESET}\n")
     plat = _pick_platform()
-    print(f"\n  {C.DIM}Nama file: 'three' → sniffer-three.yaml. Kosong = config.yaml (bisa menimpa config sniffer lama).{C.RESET}")
-    sname = _ask_name(f"{C.YELLOW}Nama config (Enter = config.yaml) ❯{C.RESET} ", "config.yaml")
-    print(f"\n  {C.DIM}ASN = nama pemilik IP (mis. AS13335 Cloudflare). Butuh GeoLite2-ASN.mmdb yang diunduh core saat start.{C.RESET}")
-    with_asn = ask_yn(f"{C.YELLOW}Aktifkan ASN? (y/N) ❯{C.RESET} ")
-    rnd = ask_yn(f"{C.YELLOW}Secret acak? (y/N, N = 'hikari') ❯{C.RESET} ")
+    print(f"\n  {C.DIM}{_t('sg.name_hint')}{C.RESET}")
+    sname = _ask_name(f"{C.YELLOW}{_t('sg.name_prompt')}{C.RESET} ", "config.yaml")
+    print(f"\n  {C.DIM}{_t('sg.asn_hint')}{C.RESET}")
+    with_asn = ask_yn(f"{C.YELLOW}{_t('sg.asn_q')}{C.RESET} ")
+    rnd = ask_yn(f"{C.YELLOW}{_t('sg.secret_q')}{C.RESET} ")
     op_ips = _pick_operator_dns()
     scope = "provider"
     if op_ips:
-        print(f"\n  {C.DIM}Cakupan DNS operator: [1] hanya domain provider   [2] SEMUA domain, tanpa DoH{C.RESET}")
-        print(f"  {C.DIM}[2] dibutuhkan untuk paket aplikasi (Spotify, Instagram, dsb): CDN-nya hanya dijawab DNS operator.{C.RESET}")
-        print(f"  {C.DIM}Risiko [2]: kalau DNS itu tidak terjangkau (pindah jaringan), semua koneksi gagal resolve.{C.RESET}")
-        scope = "provider" if ask_choice(f"{C.YELLOW}Cakupan (1/2, Enter = 2) ❯{C.RESET} ", ("1", "2"), default="2") == "1" else "all"
+        print(f"\n  {C.DIM}{_t('sg.scope1')}{C.RESET}")
+        print(f"  {C.DIM}{_t('sg.scope2')}{C.RESET}")
+        print(f"  {C.DIM}{_t('sg.scope3')}{C.RESET}")
+        scope = "provider" if ask_choice(f"{C.YELLOW}{_t('sg.scope_prompt')}{C.RESET} ", ("1", "2"), default="2") == "1" else "all"
     catcher = None
-    print(f"\n  {C.DIM}Penangkap path: proxy lokal (httpcatch.py) yang mencatat URL PATH, redirect (Location) dan status")
-    print(f"  untuk HTTP polos (port 80/8080/...). Path HTTPS tidak terlihat. Berjalan di perangkat yang sama dengan Box.{C.RESET}")
-    if ask_yn(f"{C.YELLOW}Aktifkan penangkap path? (y/N) ❯{C.RESET} "):
-        chost = ask(f"  Alamat penangkap (Enter = 127.0.0.1) ❯ ").strip() or "127.0.0.1"
-        craw = ask(f"  Port penangkap   (Enter = {CATCHER_PORT}) ❯ ").strip()
+    print(f"\n  {C.DIM}{_t('sg.catch1')}")
+    print(f"  {_t('sg.catch2')}{C.RESET}")
+    if ask_yn(f"{C.YELLOW}{_t('sg.catch_q')}{C.RESET} "):
+        chost = ask(_t("sg.catch_host")).strip() or "127.0.0.1"
+        craw = ask(_t("sg.catch_port", p=CATCHER_PORT)).strip()
         catcher = (chost, int(craw) if craw.isdigit() and 1 <= int(craw) <= 65535 else CATCHER_PORT)
-    spinner("Membangun config", 0.4)
+    spinner(_t("sg.building"), 0.4)
     try:
         path, issues, notes = write_sniffer_config(plat, with_asn, "random" if rnd else "template",
                                                    operator_dns=op_ips or None, operator_scope=scope, catcher=catcher, name=sname)
     except Exception as e:
-        err(f"Gagal membuat config: {type(e).__name__}: {e}"); pause(); return
+        err(_t("sg.fail", t=type(e).__name__, e=e)); pause(); return
     ok(f"Config {PLATFORMS[plat]['label']} → {os.path.relpath(path, SCRIPT_DIR)}")
     for n in notes:
         print(f"  {C.DIM}· {n}{C.RESET}")
     print_issues(issues)
-    print(f"\n  {C.BOLD}Pasang:{C.RESET} {SNIFFER_INSTALL_HINT[plat].format(f=os.path.basename(path))}")
-    print(f"  {C.DIM}Lalu jalankan core, buka aplikasi yang mau diintip, dan pakai menu [2] Inspector.{C.RESET}")
-    print(f"  {C.DIM}Nikki/OpenClash menimpa port/dns/controller dari LuCI; GeoIP butuh mode mmdb (bukan geoip.dat).{C.RESET}")
+    print(f"\n  {C.BOLD}{_t('sg.install')}{C.RESET} {_t('sg.hint.' + plat, f=os.path.basename(path))}")
+    print(f"  {C.DIM}{_t('sg.then')}{C.RESET}")
+    print(f"  {C.DIM}{_t('sg.overwrite')}{C.RESET}")
     pause()
 
 
@@ -4049,8 +4035,8 @@ def _sniffer_controller_defaults():
 
 def _catcher_start(hc, stamp):
     """Tanya alamat/port lalu jalankan penangkap path di thread latar. Return CatchServer atau None."""
-    host = ask(f"  Listen penangkap (Enter = 127.0.0.1; 0.0.0.0 bila Box di perangkat lain) ❯ ").strip() or "127.0.0.1"
-    raw = ask(f"  Port penangkap    (Enter = {CATCHER_PORT}) ❯ ").strip()
+    host = ask(_t("si.listen")).strip() or "127.0.0.1"
+    raw = ask(_t("si.cport", p=CATCHER_PORT)).strip()
     port = int(raw) if raw.isdigit() and 1 <= int(raw) <= 65535 else CATCHER_PORT
 
     def show(e, phase):
@@ -4061,7 +4047,7 @@ def _catcher_start(hc, stamp):
         srv = hc.CatchServer(host, port, os.path.join(SNIFFER_OUT_DIR, f"path_{stamp}.jsonl"), show).start()
     except OSError as e:
         err(str(e)); return None
-    ok(f"Penangkap path aktif di {host}:{srv.port} {C.DIM}(HTTP polos saja; HTTPS hanya SNI){C.RESET}")
+    ok(f"{_t('si.catcher_on', addr=f'{host}:{srv.port}')} {C.DIM}{_t('si.catcher_note')}{C.RESET}")
     return srv
 
 
@@ -4071,20 +4057,20 @@ def _sniffer_inspect():
         pause(); return
     clear_screen(); banner("MISC"); section("Sniffer Only — Inspector Live")
     addr, secret = _sniffer_controller_defaults()
-    print(f"  {C.DIM}Membaca /connections dari core yang SEDANG jalan dengan config sniffer.{C.RESET}\n")
+    print(f"  {C.DIM}{_t('si.reads')}{C.RESET}\n")
     a = ask(f"  Controller (Enter = {addr}) ❯ ").strip() or addr
-    sec = ask(f"  Secret     (Enter = {secret or 'kosong'}) ❯ ").strip() or secret
-    detail = ask_choice(f"  Tampilan   [1] ringkas  [2] detail (Enter=2) ❯ ", ("1", "2"), default="2") != "1"
+    sec = ask(f"  Secret     (Enter = {secret or _t('ec.empty')}) ❯ ").strip() or secret
+    detail = ask_choice(_t("si.display"), ("1", "2"), default="2") != "1"
     stamp = time.strftime("%Y%m%d_%H%M%S")
     catch = None
     hc = _import_tool("httpcatch")
-    if hc and ask_yn(f"  Tangkap URL path HTTP juga? (y/N) ❯ "):
-        print(f"  {C.DIM}Config sniffer harus dibuat dengan 'penangkap path' aktif (Generate Config) agar trafik lewat sini.{C.RESET}")
+    if hc and ask_yn(_t("si.catch_q")):
+        print(f"  {C.DIM}{_t('si.catch_need')}{C.RESET}")
         catch = _catcher_start(hc, stamp)
     base = sn.controller_url(a)
     ranges = sn.CdnRanges(SNIFFER_OUT_DIR)
     if not ranges.cloudfront:
-        warn("Daftar CIDR CloudFront belum ada → CloudFront hanya dikenali dari nama *.cloudfront.net (menu [3] untuk mengunduh).")
+        warn(_t("si.no_cf"))
     try:
         first = sn.fetch_connections(base, sec)      # snapshot pertama ikut diproses, tidak dibuang
     except sn.SnifferError as e:
@@ -4098,14 +4084,14 @@ def _sniffer_inspect():
     except ImportError:
         pass
     tracker = sn.Tracker(ranges)
-    print(f"\n  {C.GREEN}Terhubung{C.RESET} ke {base}. Buka aplikasi/situs yang mau diintip. {C.DIM}Ctrl+C untuk berhenti.{C.RESET}\n{sep(50)}")
+    print(f"\n  {C.GREEN}{_t('si.connected')}{C.RESET}{_t('si.connected_rest', base=base)}{C.DIM}{_t('si.ctrlc')}{C.RESET}\n{sep(50)}")
     try:
         while True:
             try:
                 conns, first = (first, None) if first is not None else (sn.fetch_connections(base, sec), None)
                 new = tracker.update(conns)
             except sn.SnifferError as e:
-                warn(f"{e} — mencoba lagi...")
+                warn(_t("si.retry", e=e))
                 time.sleep(3); continue
             for row in new:
                 if detail:
@@ -4122,19 +4108,19 @@ def _sniffer_inspect():
     if catch:
         path_events = catch.log.snapshot()
         catch.stop()
-    print(f"{sep(50)}\n{C.BOLD}Ringkasan sesi{C.RESET}")
+    print(f"{sep(50)}\n{C.BOLD}{_t('si.summary')}{C.RESET}")
     for ln in sn.summary_lines(rows):
         print(f"  {ln}")
     if path_events:
         plain = [e for e in path_events if not e.get("tls")]
-        print(f"  Path HTTP tertangkap: {len(plain)} permintaan")
+        print(f"  {_t('si.http_n', n=len(plain))}")
         for c in hc.bug_candidates(path_events)[:8]:
-            print(f"    {C.GREEN}•{C.RESET} {c}  {C.DIM}(kandidat bug berpath){C.RESET}")
+            print(f"    {C.GREEN}•{C.RESET} {c}  {C.DIM}{_t('si.cand')}{C.RESET}")
     if not rows and not path_events:
         pause(); return
-    if ask_yn(f"\n{C.YELLOW}Simpan ke hasil/sniffer/? (y/N) ❯{C.RESET} "):
-        print(f"  {C.DIM}Nama hasil: 'instagram' → instagram_{stamp}.csv/.json/.md. Kosong = koneksi.{C.RESET}")
-        rname = _ask_name(f"{C.YELLOW}Nama hasil (Enter = koneksi) ❯{C.RESET} ", "koneksi")
+    if ask_yn(f"\n{C.YELLOW}{_t('si.save_q')}{C.RESET} "):
+        print(f"  {C.DIM}{_t('si.name_hint', stamp=stamp)}{C.RESET}")
+        rname = _ask_name(f"{C.YELLOW}{_t('si.name_prompt')}{C.RESET} ", "koneksi")
         try:
             p1 = sn.export_csv(rows, sniffer_result_path(rname, stamp, "csv"))
             p2 = sn.export_json(rows, sniffer_result_path(rname, stamp, "json"))
@@ -4144,9 +4130,9 @@ def _sniffer_inspect():
                 pl = _sniffer_rename_pathlog(stamp, rname)
                 ok(f"{os.path.relpath(pl, SCRIPT_DIR)}")
             ok(f"{os.path.relpath(p1, SCRIPT_DIR)}"); ok(f"{os.path.relpath(p2, SCRIPT_DIR)}")
-            ok(f"{os.path.relpath(p3, SCRIPT_DIR)}  {C.DIM}(hanya yang menerima data, digabung){C.RESET}")
+            ok(f"{os.path.relpath(p3, SCRIPT_DIR)}  {C.DIM}{_t('si.merged')}{C.RESET}")
         except OSError as e:
-            err(f"Gagal menyimpan: {e}")
+            err(_t("si.save_fail", e=e))
     pause()
 
 
@@ -4155,11 +4141,11 @@ def _sniffer_update_cidr():
     if not sn:
         pause(); return
     clear_screen(); banner("MISC"); section("Sniffer Only — Update CIDR CDN")
-    print(f"  {C.DIM}Mengunduh daftar resmi Cloudflare (cloudflare.com/ips-v4, ips-v6) dan CloudFront (AWS ip-ranges.json).")
-    print(f"  Memakai kuota reguler: ip-ranges.json berukuran beberapa MB. Hasil di-cache di hasil/sniffer/.{C.RESET}\n")
-    if not ask_yn(f"{C.YELLOW}Lanjut? (y/N) ❯{C.RESET} "):
+    print(f"  {C.DIM}{_t('sc.dl1')}")
+    print(f"  {_t('sc.dl2')}{C.RESET}\n")
+    if not ask_yn(f"{C.YELLOW}{_t('sc.continue_q')}{C.RESET} "):
         return
-    spinner("Mengunduh", 0.4)
+    spinner(_t("sc.downloading"), 0.4)
     for name, n, e in sn.update_cdn_ranges(SNIFFER_OUT_DIR):
         (err if e else ok)(f"{name}: {e}" if e else f"{name}: {n} CIDR")
     pause()
@@ -4170,14 +4156,14 @@ def _sniffer_catcher():
     if not hc:
         pause(); return
     clear_screen(); banner("MISC"); section("Sniffer Only — Penangkap Path")
-    print(f"  {C.DIM}Proxy lokal yang mencatat URL PATH, redirect (Location) dan status dari HTTP polos.")
-    print(f"  Masuk lewat config sniffer (Generate Config > penangkap path) atau atur proxy HTTP aplikasi ke alamat ini.")
-    print(f"  Path HTTPS tidak terlihat (tanpa MITM); untuk HTTPS hanya SNI.{C.RESET}\n")
+    print(f"  {C.DIM}{_t('ca.l1')}")
+    print(f"  {_t('ca.l2')}")
+    print(f"  {_t('ca.l3')}{C.RESET}\n")
     stamp = time.strftime("%Y%m%d_%H%M%S")
     srv = _catcher_start(hc, stamp)
     if not srv:
         pause(); return
-    print(f"  {C.DIM}Buka situs/aplikasi yang mau diintip. Ctrl+C untuk berhenti.{C.RESET}\n{sep(50)}")
+    print(f"  {C.DIM}{_t('ca.open')}{C.RESET}\n{sep(50)}")
     try:
         while True:
             time.sleep(1)
@@ -4185,12 +4171,12 @@ def _sniffer_catcher():
         print()
     events = srv.log.snapshot()
     srv.stop()
-    print(f"{sep(50)}\n  {len([e for e in events if not e.get('tls')])} permintaan HTTP · {len([e for e in events if e.get('tls')])} TLS")
+    print(f"{sep(50)}\n  {_t('ca.counts', a=len([e for e in events if not e.get('tls')]), b=len([e for e in events if e.get('tls')]))}")
     for c in hc.bug_candidates(events)[:10]:
-        print(f"    {C.GREEN}•{C.RESET} {c}  {C.DIM}(kandidat bug berpath){C.RESET}")
+        print(f"    {C.GREEN}•{C.RESET} {c}  {C.DIM}{_t('si.cand')}{C.RESET}")
     if events:
-        print(f"  {C.DIM}Nama hasil: 'instagram' → instagram_path_{stamp}.md/.jsonl. Kosong = path.{C.RESET}")
-        rname = _ask_name(f"{C.YELLOW}Nama hasil (Enter = path) ❯{C.RESET} ", "path")
+        print(f"  {C.DIM}{_t('ca.name_hint', stamp=stamp)}{C.RESET}")
+        rname = _ask_name(f"{C.YELLOW}{_t('ca.name_prompt')}{C.RESET} ", "path")
         try:
             mdp = sniffer_result_path(rname, stamp, "md", "path")
             with open(mdp, "w", encoding="utf-8") as f:
@@ -4198,7 +4184,7 @@ def _sniffer_catcher():
             pl = _sniffer_rename_pathlog(stamp, rname)
             ok(f"{os.path.relpath(mdp, SCRIPT_DIR)}  {C.DIM}(+ {os.path.basename(pl)}){C.RESET}")
         except OSError as e:
-            err(f"Gagal menyimpan: {e}")
+            err(_t("si.save_fail", e=e))
     pause()
 
 

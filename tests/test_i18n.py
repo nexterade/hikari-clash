@@ -155,6 +155,7 @@ class Tahap2(unittest.TestCase):
         with open(os.path.join(ROOT, "hikari_converter.py"), encoding="utf-8") as fh:
             src = fh.read()
         used = set(re.findall(r"_t\(\s*['\"]([a-z0-9_.\-]+[a-z0-9_\-])['\"]", src))
+        used = {k for k in used if not k.endswith("_")}          # awalan dinamis, mis. "bg.lazy_" + mode
         missing = sorted(k for k in used if k not in i18n.MESSAGES["id"])
         self.assertEqual(missing, [], "kunci dipakai di kode tapi belum ada di katalog")
 
@@ -166,6 +167,12 @@ class Tahap2(unittest.TestCase):
                 self.assertIn(f"dnsf.{key}.{suf}", i18n.MESSAGES["en"], key)
         for pid in h.ISP_PROFILES:
             self.assertIn("isp.label." + pid, i18n.MESSAGES["en"], pid)
+        for f, _label, _h in h.BUG_FIELD_MENU:
+            self.assertIn("bg.h." + f, i18n.MESSAGES["en"], f)
+        for k in ("fast", "full"):
+            self.assertIn("bg.lazy_" + k, i18n.MESSAGES["en"], k)
+        for pid in h.PLATFORMS:
+            self.assertIn("sg.hint." + pid, i18n.MESSAGES["en"], pid)
         import boxutil
         for k in boxutil.TOOL_CMDS:
             self.assertIn("bx.tool." + k, i18n.MESSAGES["en"], k)
@@ -202,6 +209,25 @@ class Tahap2(unittest.TestCase):
         self.assertIn("Change Template File", text)
         self.assertIn("Back to Main Menu", text)
         self.assertNotIn("Ganti File Template", text)
+
+    def test_route_and_sniffer_screens_in_english(self):
+        i18n.set_lang("en")
+        builtins.input = lambda *_: "0"
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            h.feature_misc_sniffer()
+        text = out.getvalue()
+        self.assertIn("Path Catcher", text)
+        self.assertIn("(no nodes, everything DIRECT)", text)
+        self.assertNotIn("Penangkap Path", text)
+
+    def test_bugtest_pick_fields_in_english(self):
+        i18n.set_lang("en")
+        builtins.input = lambda *_: "0"
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertIsNone(h._bug_pick_fields())
+        text = out.getvalue()
+        self.assertIn("What to test", text)
+        self.assertIn("replacement server domain/IP", text)
 
     def test_cancel_words_accepted_in_both_languages(self):
         for word in ("batal", "cancel"):
