@@ -166,6 +166,25 @@ class Tahap2(unittest.TestCase):
                 self.assertIn(f"dnsf.{key}.{suf}", i18n.MESSAGES["en"], key)
         for pid in h.ISP_PROFILES:
             self.assertIn("isp.label." + pid, i18n.MESSAGES["en"], pid)
+        import boxutil
+        for k in boxutil.TOOL_CMDS:
+            self.assertIn("bx.tool." + k, i18n.MESSAGES["en"], k)
+
+    def test_misc_and_box_screens_in_english(self):
+        i18n.set_lang("en")
+        builtins.input = lambda *_: "0"
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            h.feature_misc_menu()
+        text = out.getvalue()
+        self.assertIn("Environment Info", text)
+        self.assertIn("Node Cleanup", text)
+        self.assertNotIn("Bersih-bersih Node", text)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            h.feature_misc_clean()
+        self.assertIn("Clean now", out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            h.feature_misc_info()
+        self.assertIn("Script folder", out.getvalue())
 
     def test_isp_label_follows_language(self):
         i18n.set_lang("id")

@@ -2713,11 +2713,11 @@ def feature_check_status():
 #  Feature: Validasi
 # =====================================================================
 def feature_validate():
-    clear_screen(); banner(); section("Validasi / Audit Config")
+    clear_screen(); banner(); section(_t("menu.validate"))
     tpl = find_template()
     if not tpl:
-        err("Template tidak ditemukan."); pause(); return
-    print(f"  {C.DIM}Template: {os.path.basename(tpl)}{C.RESET}\n")
+        err(_t("va.tpl_missing")); pause(); return
+    print(f"  {C.DIM}{_t('va.template', name=os.path.basename(tpl))}{C.RESET}\n")
     text = read_text(tpl)
     for pid in active_platforms():
         P = PLATFORMS[pid]
@@ -2728,7 +2728,7 @@ def feature_validate():
             issues = validate_config(cfg, pid, out_dir if os.path.isdir(out_dir) else None)
             print_issues(issues)
         except Exception as e:
-            err(f"gagal build: {e}")
+            err(_t("va.build_fail", e=e))
         print()
     pause(_t("common.back_menu"))
 
@@ -3369,7 +3369,7 @@ def _unique_dst(path):
     """Jangan menimpa diam-diam: kalau sudah ada, tanya timpa atau pakai nama baru."""
     if not os.path.exists(path):
         return path
-    if ask_yn(f"  {os.path.basename(path)} sudah ada. Timpa? (y/N) ❯ "):
+    if ask_yn(_t("mr.exists", name=os.path.basename(path))):
         return path
     stem, ext = os.path.splitext(path)
     i = 2
@@ -3408,61 +3408,61 @@ def _ruleset_files():
 
 
 def _print_convert_result(res):
-    arrow = ".mrs ➜ teks" if res["direction"] == "mrs->text" else "teks ➜ .mrs"
-    ok(f"{arrow}  |  behavior: {C.BOLD}{res['behavior']}{C.RESET}  |  {res['entries']:,} entri")
+    arrow = _t("mr.arrow_a") if res["direction"] == "mrs->text" else _t("mr.arrow_b")
+    ok(f"{arrow}  |  behavior: {C.BOLD}{res['behavior']}{C.RESET}  |  {_t('mr.entries', n=f"{res['entries']:,}")}")
     print(f"  {C.DIM}{res['dst']}  ({_human_size(os.path.getsize(res['dst']))}){C.RESET}")
     for w in res["warnings"][:6]:
         warn(w)
     if len(res["warnings"]) > 6:
-        print(f"  {C.DIM}... +{len(res['warnings']) - 6} peringatan lain{C.RESET}")
+        print(f"  {C.DIM}{_t('mr.more_warn', n=len(res['warnings']) - 6)}{C.RESET}")
 
 
 def _convert_one_rule(mrs):
-    print(); section("Pilih File Sumber")
-    src = _pick_file(_ruleset_files(), "Pilih nomor, atau ketik path .mrs / .yaml / .txt")
+    print(); section(_t("mr.pick_src"))
+    src = _pick_file(_ruleset_files(), _t("mr.pick_any"))
     if not src:
         return
     os.makedirs(RULES_OUT_DIR, exist_ok=True)
     stem = os.path.splitext(os.path.basename(src))[0]
     try:
         if src.lower().endswith(".mrs"):
-            print(f"  {C.CYAN}[1]{C.RESET} YAML (payload:)   {C.CYAN}[2]{C.RESET} TXT (satu entri per baris)")
-            as_text = ask_choice(f"{C.YELLOW}Format keluaran (1/2, Enter=1) ❯{C.RESET} ", ("1", "2"), default="1") == "2"
+            print(f"  {C.CYAN}[1]{C.RESET} YAML (payload:)   {C.CYAN}[2]{C.RESET} {_t('mr.fmt2')}")
+            as_text = ask_choice(f"{C.YELLOW}{_t('mr.fmt_prompt')}{C.RESET} ", ("1", "2"), default="1") == "2"
             dst = _unique_dst(os.path.join(RULES_OUT_DIR, stem + (".txt" if as_text else ".yaml")))
             res = mrs.convert_file(src, dst, text_out=as_text)
         else:
             with open(src, "r", encoding="utf-8") as f:
                 raw = mrs.parse_rule_text(f.read())
             if not raw:
-                err("Tidak ada entri di file itu."); return
+                err(_t("mr.no_entries")); return
             auto = mrs.detect_behavior(raw)
-            print(f"  {C.DIM}{len(raw):,} baris terbaca, terdeteksi behavior: {auto}{C.RESET}")
+            print(f"  {C.DIM}{_t('mr.read_lines', n=f'{len(raw):,}', auto=auto)}{C.RESET}")
             pick = ask(f"{C.YELLOW}Behavior (d=domain, i=ipcidr, Enter={auto}) ❯{C.RESET} ").strip().lower()
             behavior = {"d": "domain", "i": "ipcidr"}.get(pick, auto)
             dst = _unique_dst(os.path.join(RULES_OUT_DIR, stem + ".mrs"))
-            spinner("Membangun .mrs", 0.4)
+            spinner(_t("mr.building"), 0.4)
             res = mrs.convert_file(src, dst, behavior=behavior)
             back = mrs.read_mrs_bytes(open(dst, "rb").read())      # baca ulang = cek file tidak rusak
             if len(back["entries"]) != res["entries"]:
-                res["warnings"].append(f"cek baca-ulang: {len(back['entries']):,} entri terbaca vs {res['entries']:,} ditulis")
+                res["warnings"].append(_t("mr.reread", a=f"{len(back['entries']):,}", b=f"{res['entries']:,}"))
         print(); _print_convert_result(res)
     except mrs.ZstdUnavailable as e:
         err(str(e))
     except (mrs.MrsError, OSError, ValueError, yaml.YAMLError) as e:
-        err(f"Gagal: {e}")
+        err(_t("common.failed", e=e))
 
 
 def _convert_all_mrs(mrs):
     files = [(l, p) for l, p in _ruleset_files() if p.lower().endswith(".mrs")]
     if not files:
-        warn("Tidak ada .mrs di ruleset/."); return
+        warn(_t("mr.none_mrs")); return
     os.makedirs(RULES_OUT_DIR, exist_ok=True)
-    print(f"  {C.DIM}{len(files)} file .mrs → YAML di {RULES_OUT_DIR}{C.RESET}\n")
+    print(f"  {C.DIM}{_t('mr.all_info', n=len(files), dir=RULES_OUT_DIR)}{C.RESET}\n")
     for _, p in files:
         dst = os.path.join(RULES_OUT_DIR, os.path.splitext(os.path.basename(p))[0] + ".yaml")
         try:
             res = mrs.convert_file(p, dst)
-            ok(f"{os.path.basename(p):<20} → {res['entries']:,} entri ({res['behavior']})")
+            ok(f"{os.path.basename(p):<20} {_t('mr.row', n=f"{res['entries']:,}", b=res['behavior'])}")
         except mrs.ZstdUnavailable as e:
             err(str(e)); return
         except (mrs.MrsError, OSError, ValueError) as e:
@@ -3470,18 +3470,18 @@ def _convert_all_mrs(mrs):
 
 
 def _info_mrs(mrs):
-    print(); section("Pilih File .mrs")
+    print(); section(_t("mr.pick_mrs"))
     src = _pick_file([(l, p) for l, p in _ruleset_files() if p.lower().endswith(".mrs")],
-                     "Pilih nomor, atau ketik path .mrs")
+                     _t("mr.pick_mrs_p"))
     if not src:
         return
     try:
         i = mrs.mrs_info(src)
-        ok(f"behavior: {C.BOLD}{i['behavior']}{C.RESET}  |  entri: {i['entries']:,}  |  ukuran: {_human_size(i['size'])}")
+        ok(_t("mr.info", b=f"{C.BOLD}{i['behavior']}{C.RESET}", n=f"{i['entries']:,}", s=_human_size(i['size'])))
     except mrs.ZstdUnavailable as e:
         err(str(e))
     except (mrs.MrsError, OSError) as e:
-        err(f"Gagal: {e}")
+        err(_t("common.failed", e=e))
 
 
 def feature_misc_rules():
@@ -3491,14 +3491,14 @@ def feature_misc_rules():
     while True:
         clear_screen(); banner("MISC"); section("Rule-Provider Converter")
         be = mrs.backend_name()
-        print(f"  {C.DIM}zstd backend: {be or 'TIDAK ADA'}   |   output: {RULES_OUT_DIR}{C.RESET}")
+        print(f"  {C.DIM}zstd backend: {be or _t('mr.none')}   |   output: {RULES_OUT_DIR}{C.RESET}")
         if not be:
-            warn("Backend zstd belum ada, konversi .mrs tidak bisa jalan:\n" + mrs.INSTALL_HINT)
-        print(f"\n  {C.CYAN}[1]{C.RESET} Konversi satu file  {C.DIM}(.mrs ⇄ .yaml / .txt, arah otomatis dari ekstensi){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Semua .mrs di ruleset/ ➜ YAML")
-        print(f"  {C.CYAN}[3]{C.RESET} Info file .mrs  {C.DIM}(behavior, jumlah entri){C.RESET}")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+            warn(_t("mr.no_backend") + mrs.INSTALL_HINT)
+        print(f"\n  {C.CYAN}[1]{C.RESET} {_t('mr.m1')}  {C.DIM}{_t('mr.m1h')}{C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} {_t('mr.m2')}")
+        print(f"  {C.CYAN}[3]{C.RESET} {_t('mr.m3')}  {C.DIM}{_t('mr.m3h')}{C.RESET}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip()
         if pilih == "0":
             return
         if pilih == "1":
@@ -3527,7 +3527,7 @@ def _run_core_test(core, out_dir, cfg_path):
     try:
         r = subprocess.run([core, "-t", "-d", out_dir, "-f", cfg_path], capture_output=True, text=True, timeout=90)
     except subprocess.TimeoutExpired:
-        return False, "timeout 90 dtk (kemungkinan core mencoba download provider / jaringan lambat)"
+        return False, _t("ct.timeout")
     except OSError as e:
         return False, str(e)
     text = (r.stdout + r.stderr).strip().splitlines()
@@ -3538,10 +3538,10 @@ def feature_misc_config():
     clear_screen(); banner("MISC"); section("Config Tester")
     items = _generated_configs()
     if not items:
-        err("Belum ada config hasil generate. Jalankan Convert dulu (menu 1)."); pause(); return
+        err(_t("ct.none")); pause(); return
     mrs = _import_tool("mrs_codec")
     core = mrs.find_mihomo() if mrs else None
-    print(f"  {C.DIM}Core Mihomo: {core or 'tidak ditemukan (hanya validator internal; set HIKARI_MIHOMO=/path/core untuk mengaktifkan tes core)'}{C.RESET}\n")
+    print(f"  {C.DIM}Core Mihomo: {core or _t('ct.core_missing')}{C.RESET}\n")
     for pid, cp in items:
         P = PLATFORMS[pid]
         print(f"{C.BOLD}{P['label']}{C.RESET}  {C.DIM}{os.path.relpath(cp, SCRIPT_DIR)}{C.RESET}")
@@ -3550,10 +3550,10 @@ def feature_misc_config():
             if not isinstance(cfg, dict):
                 raise ValueError(_t("ec.not_mapping"))
         except (OSError, ValueError, yaml.YAMLError) as e:
-            err(f"YAML tidak terbaca: {e}\n"); continue
+            err(_t("ct.yaml_bad", e=e)); continue
         print_issues(validate_config(cfg, pid, os.path.dirname(cp)))
         leaks = dns_leak_audit(cfg, pid)
-        print(f"  {C.DIM}Audit DNS leak (statis):{C.RESET}")
+        print(f"  {C.DIM}{_t('ct.leak_title')}{C.RESET}")
         shown = False
         for lvl, msg in leaks:
             if lvl == "LEAK":
@@ -3564,15 +3564,15 @@ def feature_misc_config():
                 print(f"  {C.DIM}· {msg}{C.RESET}")
             shown |= lvl in ("LEAK", "WARN")
         if not shown:
-            ok("Tidak ada sumber bocor terdeteksi di config. Konfirmasi tetap di dnsleaktest.com / bash.ws dari perangkat.")
+            ok(_t("ct.no_leak"))
         if not core:
             print()
         elif pid == "nikki" and not os.path.isdir(NIKKI_RUN_DIR):
-            print(f"  {C.DIM}tes core dilewati: path Nikki absolut ({NIKKI_RUN_DIR}) baru ada di perangkat Nikki-nya.{C.RESET}\n")
+            print(f"  {C.DIM}{_t('ct.skip_nikki', dir=NIKKI_RUN_DIR)}{C.RESET}\n")
         else:
             spinner("mihomo -t", 0.3)
             good, out = _run_core_test(core, os.path.dirname(cp), cp)
-            (ok if good else err)("mihomo -t: " + ("config diterima core" if good else "core menolak config"))
+            (ok if good else err)("mihomo -t: " + (_t("ct.accepted") if good else _t("ct.rejected")))
             if out:
                 for ln in out.splitlines():
                     print(f"    {C.DIM}{truncate(ln, 100)}{C.RESET}")
@@ -3587,18 +3587,18 @@ def _fmt_ms(v):
 
 def _node_source():
     """Return list node (dict) atau None kalau batal."""
-    print(f"  {C.CYAN}[1]{C.RESET} File provider hasil generate")
-    print(f"  {C.CYAN}[2]{C.RESET} Paste link URI {C.DIM}(vless:// vmess:// trojan://){C.RESET}")
-    print(f"  {C.CYAN}[0]{C.RESET} Batal\n{sep(50)}")
-    pilih = ask(f"{C.YELLOW}Sumber node ❯{C.RESET} ").strip()
+    print(f"  {C.CYAN}[1]{C.RESET} {_t('nd.src1')}")
+    print(f"  {C.CYAN}[2]{C.RESET} {_t('nd.src2')} {C.DIM}(vless:// vmess:// trojan://){C.RESET}")
+    print(f"  {C.CYAN}[0]{C.RESET} {_t('common.cancel')}\n{sep(50)}")
+    pilih = ask(f"{C.YELLOW}{_t('nd.src_prompt')}{C.RESET} ").strip()
     if pilih == "1":
         files = provider_files()
         if not files:
-            err("Belum ada file provider hasil generate."); return None
-        path = _pick_file([(lbl, p) for lbl, p in files], "Pilih nomor file")
+            err(_t("cu.no_files")); return None
+        path = _pick_file([(lbl, p) for lbl, p in files], _t("nd.pick_file"))
         return load_provider_nodes(path) if path else None
     if pilih == "2":
-        lines = _collect_uri_lines(["Paste link, satu per baris. Enter kosong = selesai.", "Ketik 'batal' untuk kembali."])
+        lines = _collect_uri_lines([_t("nd.paste1"), _t("nd.paste2")])
         if not lines:
             return None
         nodes = []
@@ -3608,14 +3608,14 @@ def _node_source():
                 if n:
                     nodes.append(n)
             except Exception as e:
-                warn(f"baris {i} dilewati: {e}")
+                warn(_t("nd.line_skipped", i=i, e=e))
         return nodes
     return None
 
 
 def _progress(done, total):
     if sys.stdout.isatty():
-        sys.stdout.write(f"\r  {C.DIM}menguji {done}/{total}{C.RESET}   "); sys.stdout.flush()
+        sys.stdout.write(f"\r  {C.DIM}{_t('nd.testing', a=done, b=total)}{C.RESET}   "); sys.stdout.flush()
         if done == total:
             sys.stdout.write("\r" + " " * 30 + "\r")
 
@@ -3625,50 +3625,50 @@ def _node_test_offline(nt):
     if nodes is None:
         return
     if not nodes:
-        warn("Tidak ada node untuk diuji."); return
-    raw = ask(f"{C.YELLOW}Timeout per tahap, detik (Enter=5) ❯{C.RESET} ").strip()
+        warn(_t("nd.none")); return
+    raw = ask(f"{C.YELLOW}{_t('nd.timeout_prompt')}{C.RESET} ").strip()
     timeout = float(raw) if raw.replace(".", "", 1).isdigit() and float(raw) > 0 else 5.0
-    print(f"\n  {C.DIM}Menguji {len(nodes)} node (DNS → TCP → TLS)...{C.RESET}")
+    print(f"\n  {C.DIM}{_t('nd.testing_n', n=len(nodes))}{C.RESET}")
     results = nt.run_batch(nodes, timeout=timeout, progress=_progress)
     order = sorted(range(len(results)), key=lambda i: nt.sort_key(results[i]))
-    print(f"\n  {C.BOLD}{'No':<3} {'Nama':<22} {'Tipe':<6} {'DNS':>7} {'TCP':>7} {'TLS':>7}  Status{C.RESET}")
+    print(f"\n  {C.BOLD}{'No':<3} {_t('nd.h_name'):<22} {_t('cv.h_type'):<6} {'DNS':>7} {'TCP':>7} {'TLS':>7}  Status{C.RESET}")
     for n, i in enumerate(order, 1):
         r = results[i]
         col = C.GREEN if r["ok"] else (C.YELLOW if r["status"].startswith("dilewati") else C.RED)
         print(f"  {n:<3} {truncate(r['name'], 22):<22} {r['type'][:6]:<6} {_fmt_ms(r['dns_ms']):>7} "
               f"{_fmt_ms(r['tcp_ms']):>7} {_fmt_ms(r['tls_ms']):>7}  {col}{r['status']}{C.RESET}")
     s = nt.summarize(results)
-    print(f"\n  {C.GREEN}{s['ok']} hidup{C.RESET} · {C.RED}{s['fail']} gagal{C.RESET} · {C.YELLOW}{s['skipped']} dilewati{C.RESET} · total {s['total']}")
-    print(f"  {C.DIM}Ini tes jangkauan server dari jaringan ini (DNS/TCP/TLS), bukan jaminan proxy-nya tembus ke internet.{C.RESET}")
+    print(f"\n  {C.GREEN}{_t('nd.alive', n=s['ok'])}{C.RESET} · {C.RED}{_t('nd.failed', n=s['fail'])}{C.RESET} · {C.YELLOW}{_t('nd.skipped', n=s['skipped'])}{C.RESET} · {_t('nd.total', n=s['total'])}")
+    print(f"  {C.DIM}{_t('nd.disclaimer')}{C.RESET}")
     good = [nodes[i] for i in range(len(nodes)) if results[i]["ok"]]
-    if good and ask_yn(f"\n  Simpan {len(good)} node yang hidup ke file provider? (y/N) ❯ "):
+    if good and ask_yn(_t("nd.save_q", n=len(good))):
         os.makedirs(BASE_DIR, exist_ok=True)
         path = os.path.join(BASE_DIR, f"nodes_ok_{time.strftime('%d%m%Y_%H%M%S')}.yaml")
         save_proxy_yaml(good, path)
-        ok(f"Tersimpan: {path}")
+        ok(_t("nd.saved", path=path))
 
 
 def _node_test_api(nt):
     default_secret = _template_secret()
-    base = ask(f"{C.YELLOW}Alamat controller (Enter=127.0.0.1:9090) ❯{C.RESET} ").strip() or "127.0.0.1:9090"
-    secret = ask(f"{C.YELLOW}Secret (Enter={default_secret or 'kosong'}) ❯{C.RESET} ").strip() or default_secret
-    url = ask(f"{C.YELLOW}URL tes (Enter=gstatic generate_204) ❯{C.RESET} ").strip() or "http://www.gstatic.com/generate_204"
+    base = ask(f"{C.YELLOW}{_t('nd.ctrl_prompt')}{C.RESET} ").strip() or "127.0.0.1:9090"
+    secret = ask(f"{C.YELLOW}{_t('nd.secret_prompt', d=default_secret or _t('ec.empty'))}{C.RESET} ").strip() or default_secret
+    url = ask(f"{C.YELLOW}{_t('nd.url_prompt')}{C.RESET} ").strip() or "http://www.gstatic.com/generate_204"
     try:
         base = nt.normalize_base(base)
         names = nt.api_list_nodes(base, secret)
     except (OSError, ValueError) as e:
         err(str(e)); return
     if not names:
-        warn("Core hidup tapi belum ada node (provider kosong?)."); return
-    print(f"\n  {C.DIM}Mengukur delay {len(names)} node lewat core ({base})...{C.RESET}")
+        warn(_t("nd.core_empty")); return
+    print(f"\n  {C.DIM}{_t('nd.measuring', n=len(names), base=base)}{C.RESET}")
     results = nt.run_api_delay(base, secret, names, url, progress=_progress)
     results.sort(key=lambda r: (not r["ok"], r["delay"] or 0, r["name"]))
-    print(f"\n  {C.BOLD}{'No':<3} {'Nama':<34} {'Delay':>8}  Status{C.RESET}")
+    print(f"\n  {C.BOLD}{'No':<3} {_t('nd.h_name'):<34} {'Delay':>8}  Status{C.RESET}")
     for n, r in enumerate(results, 1):
         col = C.GREEN if r["ok"] else C.RED
         print(f"  {n:<3} {truncate(r['name'], 34):<34} {_fmt_ms(r['delay']):>8}  {col}{r['status']}{C.RESET}")
     good = sum(1 for r in results if r["ok"])
-    print(f"\n  {C.GREEN}{good} lolos{C.RESET} · {C.RED}{len(results) - good} gagal{C.RESET} · total {len(results)}")
+    print(f"\n  {C.GREEN}{_t('nd.pass', n=good)}{C.RESET} · {C.RED}{_t('nd.failed', n=len(results) - good)}{C.RESET} · {_t('nd.total', n=len(results))}")
 
 
 def feature_misc_nodes():
@@ -3677,10 +3677,10 @@ def feature_misc_nodes():
         pause(); return
     while True:
         clear_screen(); banner("MISC"); section("Proxy Node Tester")
-        print(f"  {C.CYAN}[1]{C.RESET} Offline  {C.DIM}(DNS → TCP → TLS ke server node, tanpa core){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Via core {C.DIM}(delay sungguhan lewat external-controller Mihomo yang sedang jalan){C.RESET}")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+        print(f"  {C.CYAN}[1]{C.RESET} Offline  {C.DIM}{_t('nd.m1h')}{C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} Via core {C.DIM}{_t('nd.m2h')}{C.RESET}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip()
         if pilih == "0":
             return
         if pilih == "1":
@@ -3942,7 +3942,7 @@ def _pick_operator_dns(context="sniffer"):
             print(f"    [{i}] {label:<22} {C.DIM}IP belum terverifikasi → pakai [D] atau [M]{C.RESET}")
     print(f"    [M] Isi manual    {C.DIM}Enter = lewati{C.RESET}")
     while True:
-        ch = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip().lower()
+        ch = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip().lower()
         if not ch:
             return []
         if ch == "d":
@@ -4205,12 +4205,12 @@ def _sniffer_catcher():
 def feature_misc_sniffer():
     while True:
         clear_screen(); banner("MISC"); section("Sniffer Only")
-        print(f"  {C.CYAN}[1]{C.RESET} Generate Config          {C.DIM}(tanpa node, semua DIRECT){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Inspector Live           {C.DIM}(detail tiap koneksi dari /connections){C.RESET}")
-        print(f"  {C.CYAN}[3]{C.RESET} Update CIDR CDN          {C.DIM}(Cloudflare + CloudFront, resmi){C.RESET}")
-        print(f"  {C.CYAN}[4]{C.RESET} Penangkap Path           {C.DIM}(URL path + redirect HTTP polos){C.RESET}")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih menu ❯{C.RESET} ").strip()
+        print(f"  {C.CYAN}[1]{C.RESET} Generate Config          {C.DIM}{_t('sn.m1h')}{C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} Inspector Live           {C.DIM}{_t('sn.m2h')}{C.RESET}")
+        print(f"  {C.CYAN}[3]{C.RESET} Update CIDR CDN          {C.DIM}{_t('sn.m3h')}{C.RESET}")
+        print(f"  {C.CYAN}[4]{C.RESET} {_t('sn.m4'):<25}{C.DIM}{_t('sn.m4h')}{C.RESET}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ").strip()
         if pilih == "0":
             return
         elif pilih == "1": _sniffer_generate()
@@ -4223,20 +4223,20 @@ def feature_misc_sniffer():
 
 # ---------- Info ----------
 def feature_misc_info():
-    clear_screen(); banner("MISC"); section("Info Lingkungan")
+    clear_screen(); banner("MISC"); section(_t("mi.m6"))
     mrs = _import_tool("mrs_codec")
     print(f"  Python        : {sys.version.split()[0]}")
     print(f"  PyYAML        : {getattr(yaml, '__version__', '?')}")
     be = mrs.backend_name() if mrs else None
-    print(f"  zstd (.mrs)   : {be or 'tidak ada — ' + (mrs.INSTALL_HINT.splitlines()[0] if mrs else '')}")
+    print(f"  zstd (.mrs)   : {be or _t('in.none') + ' — ' + (mrs.INSTALL_HINT.splitlines()[0] if mrs else '')}")
     core = mrs.find_mihomo() if mrs else None
-    print(f"  Core Mihomo   : {core or 'tidak ditemukan (opsional; env HIKARI_MIHOMO untuk path manual)'}")
+    print(f"  Core Mihomo   : {core or _t('in.core_missing')}")
     tpl = find_template()
-    print(f"  Template aktif: {os.path.relpath(tpl, SCRIPT_DIR) if tpl else '-'}  (versi {template_version(tpl) or '?'})")
+    print(f"  {_t('in.l.tpl'):<14}: {os.path.relpath(tpl, SCRIPT_DIR) if tpl else '-'}  ({_t('in.version', v=template_version(tpl) or '?')})")
     ecfg = load_emoji_cfg()
-    print(f"  Emoji node    : {'ON' if ecfg['enabled'] else 'OFF'} ({len(ecfg['methods'])} metode)")
-    print(f"  Folder script : {SCRIPT_DIR}")
-    print(f"  Folder hasil  : {BASE_DIR}")
+    print(f"  {_t('in.l.emoji'):<14}: {'ON' if ecfg['enabled'] else 'OFF'} {_t('in.methods', n=len(ecfg['methods']))}")
+    print(f"  {_t('in.l.script'):<14}: {SCRIPT_DIR}")
+    print(f"  {_t('in.l.out'):<14}: {BASE_DIR}")
     pause()
 
 
@@ -4247,23 +4247,23 @@ def feature_info_banner():
     while True:
         clear_screen(); banner("MISC", info=None); section("Info Banner")
         pr = sysinfo.load_prefs()
-        print(f"  {C.CYAN}[1]{C.RESET} Tampilan          : {C.BOLD}{pr['mode']}{C.RESET} {C.DIM}(full / compact / off){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Sensor IP         : {onoff(pr['mask'])} {C.DIM}(36.71.x.x, lokasi hanya negara — aman untuk screenshot){C.RESET}")
-        print(f"  {C.CYAN}[3]{C.RESET} IP publik+lokasi  : {onoff(pr['lookup'])} {C.DIM}(menghubungi ipwho.is / ipinfo.io){C.RESET}")
-        print(f"  {C.CYAN}[4]{C.RESET} Platform          : {C.BOLD}{pr['platform']}{C.RESET} {C.DIM}(auto / box / nikki / openclash){C.RESET}")
-        print(f"  {C.CYAN}[5]{C.RESET} Alamat controller : {C.BOLD}{pr['api'] or '(otomatis)'}{C.RESET} {C.DIM}(mis. 192.168.1.1:9090 untuk router){C.RESET}")
-        print(f"  {C.CYAN}[6]{C.RESET} Secret controller : {C.BOLD}{'(diisi)' if pr['secret'] else '(otomatis dari template)'}{C.RESET}")
-        print(f"  {C.CYAN}[7]{C.RESET} Operator          : {C.BOLD}{pr['operator'] or '(otomatis dari SIM)'}{C.RESET} {C.DIM}(isi bila HP dual SIM, mis. by.U){C.RESET}")
-        print(f"  {C.CYAN}[8]{C.RESET} Pratinjau sekarang")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+        print(f"  {C.CYAN}[1]{C.RESET} {_t('ib.l1'):<18}: {C.BOLD}{pr['mode']}{C.RESET} {C.DIM}(full / compact / off){C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} {_t('ib.l2'):<18}: {onoff(pr['mask'])} {C.DIM}{_t('ib.h2')}{C.RESET}")
+        print(f"  {C.CYAN}[3]{C.RESET} {_t('ib.l3'):<18}: {onoff(pr['lookup'])} {C.DIM}{_t('ib.h3')}{C.RESET}")
+        print(f"  {C.CYAN}[4]{C.RESET} {'Platform':<18}: {C.BOLD}{pr['platform']}{C.RESET} {C.DIM}(auto / box / nikki / openclash){C.RESET}")
+        print(f"  {C.CYAN}[5]{C.RESET} {_t('ib.l5'):<18}: {C.BOLD}{pr['api'] or _t('ib.v5')}{C.RESET} {C.DIM}{_t('ib.h5')}{C.RESET}")
+        print(f"  {C.CYAN}[6]{C.RESET} {_t('ib.l6'):<18}: {C.BOLD}{_t('ib.v6a') if pr['secret'] else _t('ib.v6b')}{C.RESET}")
+        print(f"  {C.CYAN}[7]{C.RESET} {'Operator':<18}: {C.BOLD}{pr['operator'] or _t('ib.v7')}{C.RESET} {C.DIM}{_t('ib.h7')}{C.RESET}")
+        print(f"  {C.CYAN}[8]{C.RESET} {_t('ib.m8')}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip()
         if pilih == "0":
             return
         saved = sysinfo.load_prefs(use_env=False)       # simpan nilai file, bukan hasil timpaan env
         if pilih == "1":
-            v = ask("  Tampilan (full/compact/off) ❯ ").strip().lower()
+            v = ask(_t("ib.p1")).strip().lower()
             if v not in sysinfo.MODES:
-                err("Pilih full, compact, atau off."); time.sleep(0.8); continue
+                err(_t("ib.e1")); time.sleep(0.8); continue
             saved["mode"] = v
         elif pilih == "2":
             saved["mask"] = not saved["mask"]
@@ -4273,21 +4273,21 @@ def feature_info_banner():
             names = ["auto"] + [pid for pid in sysinfo.PLATFORM_NAMES if pid in active_platforms()]
             v = ask(f"  Platform ({'/'.join(names)}) ❯ ").strip().lower()
             if v not in names:
-                err("Pilih " + ", ".join(names[:-1]) + ", atau " + names[-1] + "."); time.sleep(0.8); continue
+                err(_t("ib.e4", opts=", ".join(names[:-1]), last=names[-1])); time.sleep(0.8); continue
             saved["platform"] = v
         elif pilih == "5":
-            v = ask("  host:port (kosong = otomatis) ❯ ").strip()
+            v = ask(_t("ib.p5")).strip()
             if v and not re.fullmatch(r"[\w.\-]+:\d{1,5}", v):
-                err("Format host:port, mis. 192.168.1.1:9090"); time.sleep(0.8); continue
+                err(_t("ib.e5")); time.sleep(0.8); continue
             saved["api"] = v
         elif pilih == "6":
-            saved["secret"] = ask("  Secret (kosong = otomatis) ❯ ").strip()
+            saved["secret"] = ask(_t("ib.p6")).strip()
         elif pilih == "7":
-            saved["operator"] = ask("  Nama operator (kosong = otomatis) ❯ ").strip()[:40]
+            saved["operator"] = ask(_t("ib.p7")).strip()[:40]
         elif pilih == "8":
             sysinfo.clear_cache()
             rows = sysinfo.lines("full", None, sys.stdout.isatty(), force=True)
-            print("\n".join(rows) if rows else f"  {C.DIM}(info dimatikan){C.RESET}")
+            print("\n".join(rows) if rows else f"  {C.DIM}{_t('ib.off')}{C.RESET}")
             pause(); continue
         else:
             err(_t("common.invalid_choice")); time.sleep(0.8); continue
@@ -4295,7 +4295,7 @@ def feature_info_banner():
             sysinfo.save_prefs(saved)
             sysinfo.clear_cache()
         except OSError as e:
-            err(f"Tidak bisa menyimpan settings.json: {e}"); time.sleep(1.2)
+            err(_t("ib.save_fail", e=e)); time.sleep(1.2)
 
 
 # ---------- Bersih-bersih node (nodeclean.py) ----------
@@ -4306,7 +4306,7 @@ def _clean_pick_dir():
     P = PLATFORMS[plat]
     op_dir = os.path.join(BASE_DIR, P["out"], P["proxy_dir"], operator)
     if not any(os.path.isfile(os.path.join(op_dir, f)) for f in ("active.yaml", "trial.yaml", "dead.yaml")):
-        warn(f"Belum ada node di {os.path.relpath(op_dir, SCRIPT_DIR)} (jalankan Convert dulu)."); return None
+        warn(_t("cl.no_nodes", dir=os.path.relpath(op_dir, SCRIPT_DIR))); return None
     return plat, operator, op_dir
 
 
@@ -4318,7 +4318,7 @@ def _clean_list(title, items, color, limit=12):
         extra = f"  {C.DIM}{e.get('status', '')}{C.RESET}" if e.get("status") else ""
         print(f"    {truncate(str(e['node'].get('name', '?')), 34):<34} {C.DIM}{e['src']}{C.RESET}{extra}")
     if len(items) > limit:
-        print(f"    {C.DIM}... +{len(items) - limit} lainnya{C.RESET}")
+        print(f"    {C.DIM}{_t('gen.more', n=len(items) - limit)}{C.RESET}")
 
 
 def _clean_run(nt, nc):
@@ -4327,48 +4327,48 @@ def _clean_run(nt, nc):
         return
     plat, operator, op_dir = picked
     label = OPERATORS.get(operator, operator)
-    print(f"\n  {C.YELLOW}Hasil uji hanya berlaku untuk jaringan tempat tes dijalankan.{C.RESET} "
-          f"{C.DIM}Node yang mati di {label} bisa hidup di operator lain. Matikan Box/Nikki/VPN dulu.{C.RESET}")
-    if not ask_yn(f"{C.YELLOW}Sekarang memakai SIM/jaringan {label}? (y/N) ❯{C.RESET} "):
-        warn("Dibatalkan. Pindah ke jaringan operator yang benar, lalu ulangi."); return
+    print(f"\n  {C.YELLOW}{_t('cl.warn1')}{C.RESET} "
+          f"{C.DIM}{_t('cl.warn2', label=label)}{C.RESET}")
+    if not ask_yn(f"{C.YELLOW}{_t('cl.sim_q', label=label)}{C.RESET} "):
+        warn(_t("cl.cancelled_net")); return
     entries = []
     for fname in (nc.ACTIVE_FILE, nc.TRIAL_FILE, nc.DEAD_FILE):
         entries += [{"node": n, "src": fname} for n in load_provider_nodes(os.path.join(op_dir, fname))]
     if not entries:
-        warn("Tidak ada node untuk diuji."); return
+        warn(_t("nd.none")); return
     counts = {f: sum(1 for e in entries if e["src"] == f) for f in (nc.ACTIVE_FILE, nc.TRIAL_FILE, nc.DEAD_FILE)}
-    print(f"  {C.DIM}{label}: active {counts['active.yaml']} · trial {counts['trial.yaml']} · karantina {counts['dead.yaml']}{C.RESET}")
-    raw = ask(f"{C.YELLOW}Timeout per tahap, detik (Enter=5) ❯{C.RESET} ").strip()
+    print(f"  {C.DIM}{_t('cl.counts', label=label, a=counts['active.yaml'], t=counts['trial.yaml'], q=counts['dead.yaml'])}{C.RESET}")
+    raw = ask(f"{C.YELLOW}{_t('nd.timeout_prompt')}{C.RESET} ").strip()
     timeout = float(raw) if raw.replace(".", "", 1).isdigit() and float(raw) > 0 else 5.0
-    raw = ask(f"{C.YELLOW}Karantina setelah berapa kali gagal (Enter={nc.DEFAULT_THRESHOLD}) ❯{C.RESET} ").strip()
+    raw = ask(f"{C.YELLOW}{_t('cl.thr_prompt', d=nc.DEFAULT_THRESHOLD)}{C.RESET} ").strip()
     threshold = int(raw) if raw.isdigit() and int(raw) > 0 else nc.DEFAULT_THRESHOLD
-    raw = ask(f"{C.YELLOW}Simpan hanya N node tercepat (Enter=0, tidak dibatasi) ❯{C.RESET} ").strip()
+    raw = ask(f"{C.YELLOW}{_t('cl.top_prompt')}{C.RESET} ").strip()
     keep_top = int(raw) if raw.isdigit() else 0
     spath = nc.state_path(BASE_DIR, operator)
     state = nc.load_state(spath)
     unique = len(nc.dedupe(entries)[0])
-    print(f"\n  {C.DIM}Menguji {unique} node unik (DNS → TCP → TLS)...{C.RESET}")
+    print(f"\n  {C.DIM}{_t('cl.testing_u', n=unique)}{C.RESET}")
     plan = nc.run_plan(entries, lambda nodes: nt.run_batch(nodes, timeout=timeout, progress=_progress), state,
                        threshold=threshold, keep_top=keep_top)
     print()
-    _clean_list(f"Duplikat dibuang ({len(plan['duplicates'])})", plan["duplicates"], C.YELLOW)
-    _clean_list(f"Masuk karantina ({len(plan['quarantine'])}) — gagal ≥ {threshold}×", plan["quarantine"], C.RED)
-    _clean_list(f"Dipangkas, bukan {keep_top} tercepat ({len(plan['trimmed'])})", plan["trimmed"], C.YELLOW)
-    _clean_list(f"Dikembalikan dari karantina ({len(plan['restore'])})", plan["restore"], C.GREEN)
-    _clean_list(f"Gagal tapi belum {threshold}× ({len(plan['pending'])}) — tetap dipakai", plan["pending"], C.YELLOW)
-    print(f"\n  {C.GREEN}{plan['ok']} lolos{C.RESET} · {len(plan['pending'])} menunggu · {len(plan['unknown'])} dilewati (UDP)")
-    print(f"  {C.DIM}Kegagalan baru dihitung bila ≥ {nc.MIN_GAP // 60} menit sejak kegagalan sebelumnya, jadi uji beruntun tidak mempercepat karantina.{C.RESET}")
+    _clean_list(_t("cl.dups", n=len(plan['duplicates'])), plan["duplicates"], C.YELLOW)
+    _clean_list(_t("cl.quar", n=len(plan['quarantine']), t=threshold), plan["quarantine"], C.RED)
+    _clean_list(_t("cl.trim", k=keep_top, n=len(plan['trimmed'])), plan["trimmed"], C.YELLOW)
+    _clean_list(_t("cl.restore", n=len(plan['restore'])), plan["restore"], C.GREEN)
+    _clean_list(_t("cl.pending", t=threshold, n=len(plan['pending'])), plan["pending"], C.YELLOW)
+    print(f"\n  {C.GREEN}{_t('nd.pass', n=plan['ok'])}{C.RESET} · {_t('cl.waiting', n=len(plan['pending']))} · {_t('cl.udp', n=len(plan['unknown']))}")
+    print(f"  {C.DIM}{_t('cl.gap', m=nc.MIN_GAP // 60)}{C.RESET}")
     changed = bool(plan["duplicates"] or plan["quarantine"] or plan["trimmed"] or plan["restore"])
     if changed:
-        if not ask_yn(f"\n{C.YELLOW}Terapkan (cadangan .bak dibuat; node karantina ada di dead.yaml)? (Y/n) ❯{C.RESET} ", default=True):
-            warn("Tidak diterapkan; tidak ada file yang diubah."); return
+        if not ask_yn(f"\n{C.YELLOW}{_t('cl.apply_q')}{C.RESET} ", default=True):
+            warn(_t("cl.not_applied")); return
         written = nc.write_files(op_dir, plan["files"], save_proxy_yaml)
-        ok("Diterapkan: " + ", ".join(os.path.basename(w) for w in written))
-        print(f"  {C.DIM}Restart core / update provider agar perubahan terbaca ({'Box: menu 6 untuk menyalin ke perangkat' if not is_openwrt() else 'Nikki/OpenClash: restart service'}).{C.RESET}")
+        ok(_t("cl.applied", files=", ".join(os.path.basename(w) for w in written)))
+        print(f"  {C.DIM}{_t('cl.restart', how=_t('cl.restart_box') if not is_openwrt() else _t('cl.restart_ow'))}{C.RESET}")
     try:
         nc.save_state(spath, plan["state"])
     except OSError as e:
-        warn(f"Catatan kegagalan tidak tersimpan: {e}")
+        warn(_t("cl.state_fail", e=e))
 
 
 def _clean_purge(nc):
@@ -4379,14 +4379,14 @@ def _clean_purge(nc):
     path = os.path.join(op_dir, nc.DEAD_FILE)
     nodes = load_provider_nodes(path)
     if not nodes:
-        warn("Karantina kosong."); return
-    print(f"  {C.DIM}{len(nodes)} node di karantina:{C.RESET}")
+        warn(_t("cl.quar_empty")); return
+    print(f"  {C.DIM}{_t('cl.quar_n', n=len(nodes))}{C.RESET}")
     for n in nodes[:15]:
         print(f"    {truncate(str(n.get('name', '?')), 40)}")
     if len(nodes) > 15:
-        print(f"    {C.DIM}... +{len(nodes) - 15} lainnya{C.RESET}")
-    if not ask_yn(f"\n{C.YELLOW}Hapus permanen {len(nodes)} node ini? (y/N) ❯{C.RESET} "):
-        warn("Dibatalkan."); return
+        print(f"    {C.DIM}{_t('gen.more', n=len(nodes) - 15)}{C.RESET}")
+    if not ask_yn(f"\n{C.YELLOW}{_t('cl.purge_q', n=len(nodes))}{C.RESET} "):
+        warn(_t("bx.cancelled")); return
     nc.write_files(op_dir, {nc.DEAD_FILE: []}, save_proxy_yaml)
     spath = nc.state_path(BASE_DIR, operator)
     state = nc.load_state(spath)
@@ -4396,7 +4396,7 @@ def _clean_purge(nc):
         nc.save_state(spath, state)
     except OSError:
         pass
-    ok(f"Karantina dikosongkan (cadangan: {nc.DEAD_FILE}.bak).")
+    ok(_t("cl.purged", f=nc.DEAD_FILE))
 
 
 def feature_misc_clean():
@@ -4404,12 +4404,12 @@ def feature_misc_clean():
     if not (nt and nc):
         pause(); return
     while True:
-        clear_screen(); banner("MISC"); section("Bersih-bersih Node")
-        print(f"  {C.DIM}Per operator (proxy/<operator>/): buang duplikat, karantina node yang tak terjangkau.{C.RESET}")
-        print(f"  {C.CYAN}[1]{C.RESET} Bersihkan sekarang   {C.DIM}(uji → pratinjau → terapkan){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Hapus permanen isi karantina")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih ❯{C.RESET} ").strip()
+        clear_screen(); banner("MISC"); section(_t("mi.m8"))
+        print(f"  {C.DIM}{_t('cl.intro')}{C.RESET}")
+        print(f"  {C.CYAN}[1]{C.RESET} {_t('cl.m1'):<21}{C.DIM}{_t('cl.m1h')}{C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} {_t('cl.m2')}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose')}{C.RESET} ").strip()
         if pilih == "0":
             return
         if pilih == "1":
@@ -4425,15 +4425,15 @@ def feature_misc_menu():
     while True:
         clear_screen(); banner("MISC"); section("Miscellaneous")
         print(f"  {C.CYAN}[1]{C.RESET} Rule-Provider Converter  {C.DIM}(.mrs ⇄ .yaml / .txt){C.RESET}")
-        print(f"  {C.CYAN}[2]{C.RESET} Config Tester            {C.DIM}(validator + mihomo -t bila core ada){C.RESET}")
-        print(f"  {C.CYAN}[3]{C.RESET} Proxy Node Tester        {C.DIM}(offline atau via core){C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} Config Tester            {C.DIM}{_t('mi.m2h')}{C.RESET}")
+        print(f"  {C.CYAN}[3]{C.RESET} Proxy Node Tester        {C.DIM}{_t('mi.m3h')}{C.RESET}")
         print(f"  {C.CYAN}[4]{C.RESET} Route Tester             {C.DIM}(domain/IP ➜ rule & group){C.RESET}")
-        print(f"  {C.CYAN}[5]{C.RESET} Sniffer Only             {C.DIM}(config pengintai koneksi + inspector){C.RESET}")
-        print(f"  {C.CYAN}[6]{C.RESET} Info Lingkungan")
-        print(f"  {C.CYAN}[7]{C.RESET} Info Banner              {C.DIM}(IP, lokasi, jaringan, status core, usage){C.RESET}")
-        print(f"  {C.CYAN}[8]{C.RESET} Bersih-bersih Node       {C.DIM}(buang duplikat, karantina node mati){C.RESET}")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali ke Menu Utama\n{sep(50)}")
-        pilih = ask(f"{C.YELLOW}Pilih menu ❯{C.RESET} ").strip()
+        print(f"  {C.CYAN}[5]{C.RESET} Sniffer Only             {C.DIM}{_t('mi.m5h')}{C.RESET}")
+        print(f"  {C.CYAN}[6]{C.RESET} {_t('mi.m6')}")
+        print(f"  {C.CYAN}[7]{C.RESET} Info Banner              {C.DIM}{_t('mi.m7h')}{C.RESET}")
+        print(f"  {C.CYAN}[8]{C.RESET} {_t('mi.m8'):<25}{C.DIM}{_t('mi.m8h')}{C.RESET}")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('cm.back')}\n{sep(50)}")
+        pilih = ask(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ").strip()
         if pilih == "0":
             return
         elif pilih == "1": feature_misc_rules()
@@ -4625,31 +4625,31 @@ def _box_ctx():
     if not bx:
         return None, None
     if not bx.can_use_root():
-        err("Box Utilities butuh Android yang sudah root (Termux + su) dengan Box for Root terpasang.")
+        err(_t("bx.need_root"))
         pause(); return None, None
     info = bx.box_info()
     if info.get("error"):
         err(info["error"])
-        print(f"  {C.DIM}Pastikan Box for Root terpasang dan akses root diizinkan untuk Termux.{C.RESET}")
+        print(f"  {C.DIM}{_t('bx.ensure')}{C.RESET}")
         pause(); return None, None
     return bx, info
 
 
 def _box_run(bx, title, cmds, timeout=90, confirm=True):
     """Tampilkan perintah root, minta persetujuan (default tidak), jalankan berurutan. Return True bila semua sukses."""
-    print(f"\n  {C.BOLD}{title}{C.RESET} {C.DIM}(dijalankan sebagai root){C.RESET}")
+    print(f"\n  {C.BOLD}{title}{C.RESET} {C.DIM}{_t('bx.as_root')}{C.RESET}")
     for c in cmds:
         print(f"    {C.DIM}# su -c{C.RESET} {truncate(c, 110)}")
-    if confirm and not ask_yn(f"{C.YELLOW}Setuju? (Y/n) ❯{C.RESET} ", default=True):
-        warn("Dibatalkan."); return False
+    if confirm and not ask_yn(f"{C.YELLOW}{_t('bx.agree')}{C.RESET} ", default=True):
+        warn(_t("bx.cancelled")); return False
     good, log = bx.run_steps(cmds, timeout)
     for c, rc, out in log:
         if rc != 0:
-            err(f"Gagal (rc={rc}): {truncate(c, 70)}")
+            err(_t("bx.fail_rc", rc=rc, cmd=truncate(c, 70)))
             if out:
                 print(f"    {C.DIM}{truncate(out, 300)}{C.RESET}")
     if good:
-        ok("Selesai.")
+        ok(_t("bx.done"))
     return good
 
 
@@ -4659,13 +4659,13 @@ def _box_restart(bx, info):
 
 def _box_status_line(bx, info):
     running, pid = bx.is_running(info)
-    state = f"{C.GREEN}Berjalan (pid {pid}){C.RESET}" if running else f"{C.RED}Berhenti{C.RESET}"
+    state = f"{C.GREEN}{_t('bx.running', pid=pid)}{C.RESET}" if running else f"{C.RED}{_t('bx.stopped')}{C.RESET}"
     print(f"  Status : {state}")
     print(f"  Core   : {info['bin_name']}{('/' + info['xclash']) if info['bin_name'] == 'clash' and info['xclash'] else ''}"
           f"   Mode: {info['network_mode'] or '-'}   tproxy {info['tproxy_port'] or '-'} · redir {info['redir_port'] or '-'}")
     print(f"  Config : {C.BOLD}{info['config_name']}{C.RESET}  {C.DIM}({info['clash_dir']}){C.RESET}")
     if info["bin_name"] != "clash":
-        warn("bin_name bukan clash — pasang/ganti config di sini hanya untuk core Clash/Mihomo.")
+        warn(_t("bx.bin_warn"))
     return running
 
 
@@ -4674,12 +4674,12 @@ def _box_pick_config(bx, info, title, only_other=False):
     if only_other:
         cfgs = [c for c in cfgs if not c["active"]]
     if not cfgs:
-        warn(f"Tidak ada file .yaml di {info['clash_dir']}."); return None
+        warn(_t("bx.no_yaml", dir=info['clash_dir'])); return None
     print(f"\n  {C.BOLD}{title}{C.RESET}")
     for i, c in enumerate(cfgs, 1):
-        mark = f"{C.GREEN}● aktif{C.RESET}" if c["active"] else "       "
+        mark = f"{C.GREEN}{_t('bx.active')}{C.RESET}" if c["active"] else "       "
         print(f"  {C.CYAN}[{i}]{C.RESET} {c['name']:<28} {C.DIM}{_human_size(c['size']):>10}{C.RESET}  {mark}")
-    pick = ask_choice(f"{C.YELLOW}Pilih (0 = batal) ❯{C.RESET} ", [str(i) for i in range(1, len(cfgs) + 1)], cancel=("0",))
+    pick = ask_choice(f"{C.YELLOW}{_t('bx.pick0')}{C.RESET} ", [str(i) for i in range(1, len(cfgs) + 1)], cancel=("0",))
     return None if pick == "0" else cfgs[int(pick) - 1]["name"]
 
 
@@ -4689,14 +4689,14 @@ def box_activate(bx, info, name, restart_hint=True):
         cmds = bx.plan_activate(name, info)
     except ValueError as e:
         err(str(e)); return False
-    if not _box_run(bx, f"Aktifkan {name} (ubah name_clash_config di settings.ini)", cmds):
+    if not _box_run(bx, _t("bx.activate", name=name), cmds):
         return False
     if not bx.verify_active(name, info):
-        err("settings.ini tidak berubah seperti yang diharapkan — cek manual (cadangan: settings.ini.hikari.bak).")
+        err(_t("bx.settings_unchanged"))
         return False
     ok(f"name_clash_config = {name}")
     info["config_name"] = name
-    if restart_hint and bx.is_running(info)[0] and ask_yn(f"{C.YELLOW}Box sedang berjalan. Restart agar config baru dipakai? (Y/n) ❯{C.RESET} ", default=True):
+    if restart_hint and bx.is_running(info)[0] and ask_yn(f"{C.YELLOW}{_t('bx.restart_q')}{C.RESET} ", default=True):
         _box_restart(bx, info)
     return True
 
@@ -4718,11 +4718,11 @@ def box_install_flow(src_dir=None, operator=None, bx=None, info=None):
     if operator is None:
         files = [os.path.basename(f) for f in generated_config_files("box")]
         if not files:
-            warn("Belum ada config Box hasil generate (menu 1 → Convert → Box)."); pause(); return
-        print(f"\n  {C.BOLD}Config Box hasil generate{C.RESET} {C.DIM}({src_dir}){C.RESET}")
+            warn(_t("bx.no_gen")); pause(); return
+        print(f"\n  {C.BOLD}{_t('bx.gen_title')}{C.RESET} {C.DIM}({src_dir}){C.RESET}")
         for i, f in enumerate(files, 1):
             print(f"  {C.CYAN}[{i}]{C.RESET} {f}")
-        pick = ask_choice(f"{C.YELLOW}Pilih (0 = batal) ❯{C.RESET} ", [str(i) for i in range(1, len(files) + 1)], cancel=("0",))
+        pick = ask_choice(f"{C.YELLOW}{_t('bx.pick0')}{C.RESET} ", [str(i) for i in range(1, len(files) + 1)], cancel=("0",))
         if pick == "0":
             return
         operator = os.path.splitext(files[int(pick) - 1])[0]
@@ -4738,60 +4738,60 @@ def box_install_flow(src_dir=None, operator=None, bx=None, info=None):
         cfg_name = f"{operator}.yaml"
     cfg_local = os.path.join(src_dir, cfg_name)
     if not os.path.isfile(cfg_local) or not os.path.isdir(os.path.join(src_dir, PLATFORMS["box"]["proxy_dir"], operator)):
-        err(f"Hasil '{operator}' tidak lengkap (butuh {cfg_name} dan proxy/{operator}/). Generate ulang dengan operator.")
+        err(_t("bx.incomplete", op=operator, cfg=cfg_name))
         pause(); return
     try:
         warns = bx.port_warnings(bx.config_summary(read_text(cfg_local)), info)
     except (ValueError, OSError, yaml.YAMLError) as e:
-        err(f"Config lokal tidak terbaca: {e}"); pause(); return
+        err(_t("bx.local_unreadable", e=e)); pause(); return
     for w in warns:
         warn(w)
     # pasang sebagai bukan-aktif dulu; nama operator dijadikan nama file di perangkat
     running = bx.is_running(info)[0]
     if running:
-        warn("Box sedang berjalan. Dokumentasi BFR menyarankan mengubah config saat Box berhenti.")
+        warn(_t("bx.running_warn"))
     plan = bx.plan_install(src_dir, operator, info, cfg_name=cfg_name, all_operators=multi)
-    print(f"\n  Tujuan: {C.BOLD}{info['clash_dir']}/{cfg_name}{C.RESET}, {info['provide_path']}/{operator}/, {info['clash_dir']}/ruleset/")
-    if not _box_run(bx, f"Pasang '{operator}' ke Box", plan):
+    print(f"\n  {_t('bx.dest')}: {C.BOLD}{info['clash_dir']}/{cfg_name}{C.RESET}, {info['provide_path']}/{operator}/, {info['clash_dir']}/ruleset/")
+    if not _box_run(bx, _t("bx.install_title", op=operator), plan):
         pause(); return
     activated = False
     if info["config_name"] != cfg_name:
-        if ask_yn(f"\n{C.YELLOW}Jadikan {cfg_name} config aktif Box (ubah settings.ini)? (Y/n) ❯{C.RESET} ", default=True):
+        if ask_yn(f"\n{C.YELLOW}{_t('bx.make_active', cfg=cfg_name)}{C.RESET} ", default=True):
             activated = box_activate(bx, info, cfg_name, restart_hint=False)
     else:
         activated = True
     if running:
-        if ask_yn(f"{C.YELLOW}Restart Box agar perubahan dipakai? (Y/n) ❯{C.RESET} ", default=True):
+        if ask_yn(f"{C.YELLOW}{_t('bx.restart_q2')}{C.RESET} ", default=True):
             _box_restart(bx, info)
-    elif activated and ask_yn(f"{C.YELLOW}Start Box sekarang? (Y/n) ❯{C.RESET} ", default=True):
+    elif activated and ask_yn(f"{C.YELLOW}{_t('bx.start_q')}{C.RESET} ", default=True):
         _box_run(bx, "Start Box", bx.start_cmds(info), 120, confirm=False)
     pause()
 
 
 def _box_view_config(bx, info):
-    name = _box_pick_config(bx, info, "Lihat config")
+    name = _box_pick_config(bx, info, _t("bx.view_title"))
     if not name:
         return
     path = f"{info['clash_dir']}/{name}"
     text = bx.read_remote(path)
     if text is None:
-        err("Tidak terbaca."); pause(); return
+        err(_t("bx.unreadable")); pause(); return
     try:
         s = bx.config_summary(text)
     except (ValueError, yaml.YAMLError) as e:
-        err(f"Bukan config Clash yang valid: {e}"); s = None
+        err(_t("bx.invalid_cfg", e=e)); s = None
     if s:
-        print(f"\n  {C.BOLD}{name}{C.RESET}  {C.DIM}{len(text.splitlines())} baris{C.RESET}")
+        print(f"\n  {C.BOLD}{name}{C.RESET}  {C.DIM}{_t('bx.lines', n=len(text.splitlines()))}{C.RESET}")
         for k in ("mixed-port", "redir-port", "tproxy-port", "external-controller", "secret", "external-ui", "dns", "mode"):
             print(f"  {k:<20}: {s[k] if s[k] not in (None, '') else '-'}")
         print(f"  {'proxy-groups / rules':<20}: {s['groups']} / {s['rules']}")
         for k, v in s["providers"].items():
             print(f"  {C.DIM}provider {k:<14} → {v}{C.RESET}")
-    if ask_yn(f"\n{C.YELLOW}Tampilkan teks penuh? (Y/n) ❯{C.RESET} ", default=True):
+    if ask_yn(f"\n{C.YELLOW}{_t('bx.show_full')}{C.RESET} ", default=True):
         lines = text.splitlines()
         for i in range(0, len(lines), 40):
             print("\n".join(lines[i:i + 40]))
-            if i + 40 < len(lines) and not ask_yn(f"{C.DIM}-- lanjut? ({min(i + 40, len(lines))}/{len(lines)}) (Y/n) --{C.RESET} ", default=True):
+            if i + 40 < len(lines) and not ask_yn(f"{C.DIM}{_t('bx.more', a=min(i + 40, len(lines)), b=len(lines))}{C.RESET} ", default=True):
                 break
     pause()
 
@@ -4799,43 +4799,43 @@ def _box_view_config(bx, info):
 def _box_dashboard(bx, info):
     text = bx.read_remote(info["config_path"])
     if text is None:
-        err(f"Config aktif tidak terbaca: {info['config_path']}"); pause(); return
+        err(_t("bx.active_unreadable", path=info['config_path'])); pause(); return
     try:
         s = bx.config_summary(text)
     except (ValueError, yaml.YAMLError) as e:
-        err(f"Config aktif tidak valid: {e}"); pause(); return
+        err(_t("bx.active_invalid", e=e)); pause(); return
     url = bx.dashboard_url(s)
     ui = s.get("external-ui")
     print(f"\n  URL     : {C.BOLD}{C.CYAN}{url}{C.RESET}")
-    print(f"  Secret  : {C.BOLD}{s['secret'] if s['secret'] else '(kosong)'}{C.RESET}")
+    print(f"  Secret  : {C.BOLD}{s['secret'] if s['secret'] else _t('gen.secret_empty')}{C.RESET}")
     if ui:
         ui_path = ui if str(ui).startswith("/") else f"{info['clash_dir']}/{str(ui).lstrip('./')}"
         rc, _ = bx.run_root(f"[ -d {bx.q(ui_path)} ] && [ -n \"$(ls -A {bx.q(ui_path)} 2>/dev/null)\" ]", 15)
         if rc != 0:
-            warn(f"Folder dashboard {ui_path} kosong/tidak ada.")
-            if ask_yn(f"{C.YELLOW}Pasang dashboard UI lewat box.tool upxui? (Y/n) ❯{C.RESET} ", default=True):
-                _box_run(bx, "Pasang dashboard UI", [f"{info['box_dir']}/scripts/box.tool upxui"], 300, confirm=False)
+            warn(_t("bx.ui_empty", path=ui_path))
+            if ask_yn(f"{C.YELLOW}{_t('bx.ui_install_q')}{C.RESET} ", default=True):
+                _box_run(bx, _t("bx.ui_install"), [f"{info['box_dir']}/scripts/box.tool upxui"], 300, confirm=False)
     if not bx.is_running(info)[0]:
-        warn("Box tidak berjalan — dashboard baru bisa dibuka setelah Start.")
+        warn(_t("bx.dash_stopped"))
     cmd = bx.open_url_cmd(url)
-    if cmd and ask_yn(f"{C.YELLOW}Buka di browser? (Y/n) ❯{C.RESET} ", default=True):
+    if cmd and ask_yn(f"{C.YELLOW}{_t('bx.open_q')}{C.RESET} ", default=True):
         try:
             subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            ok("Perintah buka dikirim (belum diuji di semua perangkat).")
+            ok(_t("bx.open_sent"))
         except OSError as e:
-            err(f"Gagal membuka: {e}")
+            err(_t("bx.open_fail", e=e))
     elif not cmd:
-        print(f"  {C.DIM}Buka URL di atas di browser (tidak ada termux-open-url / am).{C.RESET}")
+        print(f"  {C.DIM}{_t('bx.open_manual')}{C.RESET}")
     pause()
 
 
 def _box_logs(bx, info):
-    print(f"\n  {C.CYAN}[1]{C.RESET} Log layanan  {C.DIM}({info['log']}){C.RESET}\n  {C.CYAN}[2]{C.RESET} Log core     {C.DIM}({info['bin_log']}){C.RESET}")
-    pick = ask_choice(f"{C.YELLOW}Pilih (0 = batal) ❯{C.RESET} ", ("1", "2"), cancel=("0",))
+    print(f"\n  {C.CYAN}[1]{C.RESET} {_t('bx.log_service'):<13}{C.DIM}({info['log']}){C.RESET}\n  {C.CYAN}[2]{C.RESET} {_t('bx.log_core'):<13}{C.DIM}({info['bin_log']}){C.RESET}")
+    pick = ask_choice(f"{C.YELLOW}{_t('bx.pick0')}{C.RESET} ", ("1", "2"), cancel=("0",))
     if pick == "0":
         return
     rc, out = bx.run_root(bx.tail_cmd(info["log"] if pick == "1" else info["bin_log"]), 20)
-    print(f"\n{out if out else '(kosong / tidak terbaca)'}")
+    print(f"\n{out if out else _t('bx.log_empty')}")
     pause()
 
 
@@ -4843,19 +4843,19 @@ def _box_tools(bx, info):
     keys = list(bx.TOOL_CMDS)
     print()
     for i, k in enumerate(keys, 1):
-        print(f"  {C.CYAN}[{i}]{C.RESET} {bx.TOOL_CMDS[k]}")
-    pick = ask_choice(f"{C.YELLOW}Pilih (0 = batal) ❯{C.RESET} ", [str(i) for i in range(1, len(keys) + 1)], cancel=("0",))
+        print(f"  {C.CYAN}[{i}]{C.RESET} {_t('bx.tool.' + k)}")
+    pick = ask_choice(f"{C.YELLOW}{_t('bx.pick0')}{C.RESET} ", [str(i) for i in range(1, len(keys) + 1)], cancel=("0",))
     if pick == "0":
         return
     k = keys[int(pick) - 1]
-    _box_run(bx, bx.TOOL_CMDS[k], [f"{info['box_dir']}/scripts/box.tool {k}"], 600)
+    _box_run(bx, _t("bx.tool." + k), [f"{info['box_dir']}/scripts/box.tool {k}"], 600)
     pause()
 
 
 def feature_box_menu():
     clear_screen(); banner("BOX"); section("Box Utilities")
-    print(f"  {C.DIM}Memakai akses root (su) untuk mengendalikan Box for Root. Tiap perubahan menampilkan perintahnya\n"
-          f"  dan meminta persetujuanmu dulu. Popup izin root dari Magisk/KernelSU/APatch bisa muncul.{C.RESET}")
+    print(f"  {C.DIM}{_t('bx.intro1')}\n"
+          f"  {_t('bx.intro2')}{C.RESET}")
     bx, info = _box_ctx()
     if not bx:
         return
@@ -4866,36 +4866,36 @@ def feature_box_menu():
             err(info["error"]); pause(); return
         running = _box_status_line(bx, info)
         print(sep(50))
-        print(f"  {C.CYAN}[1]{C.RESET} Start   {C.CYAN}[2]{C.RESET} Stop   {C.CYAN}[3]{C.RESET} Restart   {C.CYAN}[4]{C.RESET} Status rinci")
-        print(f"  {C.CYAN}[5]{C.RESET} Pasang config hasil generate  {C.DIM}(→ {info['clash_dir']}/){C.RESET}")
-        print(f"  {C.CYAN}[6]{C.RESET} Ganti config aktif")
-        print(f"  {C.CYAN}[7]{C.RESET} Lihat / daftar config")
-        print(f"  {C.CYAN}[8]{C.RESET} Buka dashboard")
-        print(f"  {C.CYAN}[9]{C.RESET} Log")
+        print(f"  {C.CYAN}[1]{C.RESET} Start   {C.CYAN}[2]{C.RESET} Stop   {C.CYAN}[3]{C.RESET} Restart   {C.CYAN}[4]{C.RESET} {_t('bx.m4')}")
+        print(f"  {C.CYAN}[5]{C.RESET} {_t('bx.m5')}  {C.DIM}(→ {info['clash_dir']}/){C.RESET}")
+        print(f"  {C.CYAN}[6]{C.RESET} {_t('bx.m6')}")
+        print(f"  {C.CYAN}[7]{C.RESET} {_t('bx.m7')}")
+        print(f"  {C.CYAN}[8]{C.RESET} {_t('bx.m8')}")
+        print(f"  {C.CYAN}[9]{C.RESET} {_t('bx.m9')}")
         print(f"  {C.CYAN}[A]{C.RESET} Update  {C.DIM}(geox · subs · kernel · dashboard UI){C.RESET}")
-        print(f"  {C.CYAN}[0]{C.RESET} Kembali\n{sep(50)}")
-        pilih = ask_choice(f"{C.YELLOW}Pilih menu ❯{C.RESET} ", ("1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "0"))
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('common.back')}\n{sep(50)}")
+        pilih = ask_choice(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ", ("1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "0"))
         if pilih == "0":
             return
         elif pilih == "1":
             if running:
-                warn("Box sudah berjalan."); pause()
+                warn(_t("bx.already_running")); pause()
             else:
                 _box_run(bx, "Start Box", bx.start_cmds(info), 120); pause()
         elif pilih == "2":
             if not running:
-                warn("Box sudah berhenti."); pause()
+                warn(_t("bx.already_stopped")); pause()
             else:
                 _box_run(bx, "Stop Box", bx.stop_cmds(info), 120); pause()
         elif pilih == "3":
             _box_restart(bx, info); pause()
         elif pilih == "4":
             rc, out = bx.service_status_text(info)
-            print(f"\n{out if out else '(tanpa keluaran)'}\n  {C.DIM}rc={rc}{C.RESET}"); pause()
+            print(f"\n{out if out else _t('bx.noout')}\n  {C.DIM}rc={rc}{C.RESET}"); pause()
         elif pilih == "5":
             box_install_flow(bx=bx, info=info)
         elif pilih == "6":
-            name = _box_pick_config(bx, info, "Ganti config aktif", only_other=True)
+            name = _box_pick_config(bx, info, _t("bx.m6"), only_other=True)
             if name:
                 box_activate(bx, info, name); pause()
         elif pilih == "7":

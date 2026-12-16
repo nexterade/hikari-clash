@@ -3,6 +3,16 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.26.0] - 2026-12-16
+
+### Diubah
+- **Bahasa English tahap 3a:** **Validate / Audit Config**, **Box Utilities** (status, pasang/ganti config, dashboard, log, update), dan menu **Miscellaneous** (Rule-Provider Converter, Config Tester, Proxy Node Tester, Info Lingkungan, Info Banner, Bersih-bersih Node, menu Sniffer) kini mengikuti pilihan bahasa. Uji Bug, Route Tester, dan layar dalam Sniffer masih Indonesia (tahap 3b).
+- Prompt umum "Pilih ❯", "Pilih menu ❯", "Kembali", dan pesan "Gagal: …" di layar yang belum diterjemahkan ikut mengikuti bahasa.
+- `cancel` diterima selain `batal` di input node/URI.
+
+### Ditambahkan
+- Tes: label alat Box terjemahan lengkap, serta layar Misc dan Bersih-bersih Node tampil English.
+
 ## [0.25.0] - 2026-12-16
 
 ### Diubah
