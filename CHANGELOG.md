@@ -3,6 +3,16 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.29.0] - 2026-12-17
+
+### Ditambahkan
+- **NetStat Android (Box), rincian app:** mengetuk app kini membuka tabel total pemakaian (hari ini, minggu ini, bulan ini, keseluruhan; porsi dan peringkat), pembagian WiFi/Seluler, serta perbandingan dengan app lain per periode, sama seperti rincian klien di OpenWrt.
+- **Favicon** untuk halaman NetStat (inline, jadi tidak ada file tambahan).
+
+### Diubah
+- **NetStat OpenWrt:** bagian "Rincian per periode" (tab, ringkasan, tabel/grafik, daftar teratas, kartu) dipindah ke atas kartu "Semuanya sehat". Dasbor router mengikuti di bawahnya.
+- **Nama tampilan** NetStat jadi **HIKARI ./NETSTAT** (judul tab dan header, Android dan OpenWrt). Nama menu LuCI, paket, dan service tidak berubah.
+
 ## [0.28.0] - 2026-12-17
 
 ### Ditambahkan
