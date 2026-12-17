@@ -3,6 +3,15 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.30.0] - 2026-12-17
+
+### Ditambahkan
+- **Menu baru Miscellaneous > [9] Install NetStat:** memasang Hikari NetStat otomatis sesuai arsitektur perangkat, dengan aksi Install, Status, Start, Restart, dan Stop.
+  - **OpenWrt:** arsitektur dibaca dari `opkg print-architecture`, lalu paket `hikari-netstat_*.ipk` yang cocok dicari dan dipasang lewat `opkg`. Kalau paketnya belum ada dan repo lengkap, paket dibangun dulu. Kontrol lewat `/etc/init.d/hikari-stats`.
+  - **Android (root):** menjalankan `netstat/install.sh` lewat `su`, kontrol lewat `stats-ctl.sh`. Binary bawaan hanya arm64.
+  - Perintah yang akan dijalankan selalu ditampilkan dan meminta persetujuan (kecuali Status).
+- Modul `netstat_install.py` (ikut paket `.ipk` hikari-clash) dan tes `tests/test_netstat_install.py`.
+
 ## [0.29.0] - 2026-12-17
 
 ### Ditambahkan

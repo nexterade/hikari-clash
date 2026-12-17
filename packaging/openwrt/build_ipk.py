@@ -28,7 +28,7 @@ DEPENDS = "python3, python3-yaml"
 SOURCE_URL = "https://github.com/nexterade/hikari-clash"
 
 RUNTIME_PY = ("hikari_converter.py", "banner.py", "boxutil.py", "i18n.py", "bugtest.py", "httpcatch.py", "mrs_codec.py",
-              "nodeclean.py", "nodetest.py", "routetest.py", "sniffer.py", "sub2yaml.py", "sysinfo.py")
+              "netstat_install.py", "nodeclean.py", "nodetest.py", "routetest.py", "sniffer.py", "sub2yaml.py", "sysinfo.py")
 RUNTIME_FILES = ("emoji.json", "subscription.yaml", "VERSION", "CHANGELOG.md", "README.md")
 CONFFILES = (INSTALL_DIR + "/emoji.json",)       # kalau diedit pengguna, opkg tidak menimpanya saat upgrade
 SKIP_DIRS = {"__pycache__"}

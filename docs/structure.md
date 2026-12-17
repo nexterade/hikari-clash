@@ -7,6 +7,7 @@ hikari-clash/
 ├── hikari_converter.py          # Script utama (menu & generator)
 ├── banner.py                    # Banner Hikari /.CLASH (+ info pengguna di bawahnya bila diminta)
 ├── i18n.py                      # Bahasa CLI id/en: t("kunci"), pilihan di settings.json / HIKARI_LANG (docs/language.md)
+├── netstat_install.py           # Menu Misc > Install NetStat: deteksi arsitektur, cari .ipk/binary, perintah pasang & kontrol (docs/misc-tools.md)
 ├── sysinfo.py                   # Info di bawah banner: IP, lokasi, WiFi/Data, status Box/Nikki, usage (docs/usage.md)
 ├── VERSION                      # Versi aplikasi (SemVer, satu baris) — terpisah dari versi template
 ├── CHANGELOG.md                 # Riwayat perubahan per versi aplikasi

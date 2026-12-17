@@ -4407,6 +4407,106 @@ def feature_misc_clean():
         pause()
 
 
+def _ns_show(rc, out):
+    if out:
+        for line in out.splitlines()[-12:]:
+            print(f"    {C.DIM}{truncate(line, 110)}{C.RESET}")
+    if rc != 0:
+        err(_t("ns.fail_rc", rc=rc))
+        return False
+    return True
+
+
+def _ns_install_steps(ns, bx, tgt):
+    """Susun langkah pasang. Return (steps, error). steps = [(judul, kind, perintah)]."""
+    kind, goarch = tgt["kind"], tgt["goarch"]
+    ver = ""
+    try:
+        ver = open(os.path.join(SCRIPT_DIR, "VERSION"), encoding="utf-8").read().strip()
+    except OSError:
+        pass
+    if kind == "android":
+        if goarch != "arm64":
+            return None, _t("ns.android_arch", arch=tgt["machine"])
+        if not ns.android_ready(SCRIPT_DIR):
+            return None, _t("ns.no_netstat_dir")
+        return [(_t("ns.step_install"), "android", ns.control_cmds("android", "install", SCRIPT_DIR, root_path=bx.root_path)[0])], None
+    if not goarch:
+        return None, _t("ns.unknown_arch", arch=tgt["machine"])
+    steps = []
+    ipk = ns.find_ipk(ns.ipk_search_dirs(SCRIPT_DIR), tgt["opkg_arches"], ver or None)
+    if not ipk:
+        binary = ns.binary_for(SCRIPT_DIR, goarch)
+        if not binary and goarch != "arm64":
+            if shutil.which("go") and os.path.isdir(os.path.join(SCRIPT_DIR, "netstat", "src")):
+                steps.append((_t("ns.step_gobuild", arch=goarch), "openwrt", ns.go_build_cmd(SCRIPT_DIR, goarch, tgt["goextra"])))
+                binary = os.path.join(SCRIPT_DIR, "netstat", "bin", f"hikari-stats-{goarch}")
+            else:
+                return None, _t("ns.no_binary", arch=goarch, cmd=ns.go_build_cmd(SCRIPT_DIR, goarch, tgt["goextra"]))
+        if not binary or not ns.has_builder(SCRIPT_DIR):
+            return None, _t("ns.no_ipk", arch=tgt["opkg_arch"] or tgt["machine"])
+        arch = tgt["opkg_arch"] or "aarch64_generic"
+        steps.append((_t("ns.step_ipk"), "openwrt", ns.build_ipk_cmd(SCRIPT_DIR, arch, binary)))
+        ipk = os.path.join(SCRIPT_DIR, "hasil", "ipk", f"hikari-netstat_{ver}-1_{arch}.ipk")
+    steps.append((_t("ns.step_install"), "openwrt", ns.control_cmds("openwrt", "install", ipk=ipk)[0]))
+    return steps, None
+
+
+def feature_misc_netstat():
+    ns = _import_tool("netstat_install")
+    bx = _import_tool("boxutil")
+    if not ns or not bx:
+        pause(); return
+    import platform as _pf
+    openwrt, android = is_openwrt(), bx.is_android()
+    arches = []
+    if openwrt:
+        _rc, _out = ns.run("openwrt", "opkg print-architecture", 15)
+        arches = ns.parse_opkg_arches(_out)
+    tgt = ns.detect(openwrt, android, _pf.machine(), arches)
+    clear_screen(); banner("MISC"); section("Install NetStat")
+    if tgt["kind"] is None:
+        err(_t("ns.unsupported")); pause(); return
+    if tgt["kind"] == "android" and not bx.can_use_root():
+        err(_t("ns.need_root")); pause(); return
+    name = "OpenWrt" if tgt["kind"] == "openwrt" else "Android (root)"
+    archs = tgt["opkg_arch"] or tgt["machine"]
+    while True:
+        print(f"  {C.DIM}{_t('ns.intro')}{C.RESET}")
+        print(f"  {_t('ns.platform')} : {C.BOLD}{name}{C.RESET}  {C.DIM}({archs} ➜ {tgt['goarch'] or '?'}){C.RESET}")
+        print(sep(50))
+        print(f"  {C.CYAN}[1]{C.RESET} Install  {C.DIM}{_t('ns.m1h')}{C.RESET}")
+        print(f"  {C.CYAN}[2]{C.RESET} Status")
+        print(f"  {C.CYAN}[3]{C.RESET} Start   {C.CYAN}[4]{C.RESET} Restart   {C.CYAN}[5]{C.RESET} Stop")
+        print(f"  {C.CYAN}[0]{C.RESET} {_t('cm.back')}\n{sep(50)}")
+        pilih = ask_choice(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ", ("1", "2", "3", "4", "5", "0"))
+        if pilih == "0":
+            return
+        action = {"1": "install", "2": "status", "3": "start", "4": "restart", "5": "stop"}[pilih]
+        if action == "install":
+            steps, e = _ns_install_steps(ns, bx, tgt)
+            if e:
+                err(e); pause(); continue
+        else:
+            steps = [(action.capitalize(), tgt["kind"], ns.control_cmds(tgt["kind"], action, SCRIPT_DIR, root_path=bx.root_path)[0])]
+        root_note = _t("bx.as_root") if tgt["kind"] == "android" else ""
+        for title, _k, c in steps:
+            print(f"\n  {C.BOLD}{title}{C.RESET} {C.DIM}{root_note}{C.RESET}\n    {C.DIM}$ {truncate(c, 110)}{C.RESET}")
+        # status hanya membaca; aksi lain meminta persetujuan (default ya)
+        if action != "status" and not ask_yn(f"{C.YELLOW}{_t('bx.agree')}{C.RESET} ", default=True):
+            warn(_t("bx.cancelled")); pause(); continue
+        good = True
+        for title, k, c in steps:
+            rc, out = ns.run(k, c, 180 if action == "install" else 60, bx.run_root)
+            if not _ns_show(rc, out):
+                good = False; break
+        if good:
+            ok(_t("bx.done"))
+            if action == "install":
+                print(f"  {C.DIM}{_t('ns.after_' + tgt['kind'])}{C.RESET}")
+        pause()
+
+
 def feature_misc_menu():
     while True:
         clear_screen(); banner("MISC"); section("Miscellaneous")
@@ -4418,6 +4518,7 @@ def feature_misc_menu():
         print(f"  {C.CYAN}[6]{C.RESET} {_t('mi.m6')}")
         print(f"  {C.CYAN}[7]{C.RESET} Info Banner              {C.DIM}{_t('mi.m7h')}{C.RESET}")
         print(f"  {C.CYAN}[8]{C.RESET} {_t('mi.m8'):<25}{C.DIM}{_t('mi.m8h')}{C.RESET}")
+        print(f"  {C.CYAN}[9]{C.RESET} {_t('mi.m9'):<25}{C.DIM}{_t('mi.m9h')}{C.RESET}")
         print(f"  {C.CYAN}[0]{C.RESET} {_t('cm.back')}\n{sep(50)}")
         pilih = ask(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ").strip()
         if pilih == "0":
@@ -4430,6 +4531,7 @@ def feature_misc_menu():
         elif pilih == "6": feature_misc_info()
         elif pilih == "7": feature_info_banner()
         elif pilih == "8": feature_misc_clean()
+        elif pilih == "9": feature_misc_netstat()
         else:
             err(_t("common.invalid_choice")); time.sleep(0.8)
 
