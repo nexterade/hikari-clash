@@ -134,11 +134,36 @@ type Sampler struct {
 	ifc    map[string]ifCtr
 	rate   map[string][2]float64
 	hist   []SysPoint
+	sink   func(now time.Time, deltas map[string][2]uint64) // opsional: selisih byte per interface tiap sampel (hari ini)
 }
 
 var sys = &Sampler{cpuPct: map[string]float64{}, rate: map[string][2]float64{}}
 
+// diffIfaces: selisih (rx, tx) tiap interface antara dua pembacaan /proc/net/dev. Interface virtual (skipIface)
+// dan counter yang turun (interface dibuat ulang / reset) dilewati supaya tidak muncul lonjakan palsu.
+func diffIfaces(prev, cur map[string]ifCtr) map[string][2]uint64 {
+	out := map[string][2]uint64{}
+	for n, c := range cur {
+		p, ok := prev[n]
+		if !ok || skipIface(n) || c.rx < p.rx || c.tx < p.tx {
+			continue
+		}
+		if d := [2]uint64{c.rx - p.rx, c.tx - p.tx}; d[0] != 0 || d[1] != 0 {
+			out[n] = d
+		}
+	}
+	return out
+}
+
 func (sp *Sampler) sample(now time.Time) {
+	deltas := sp.update(now)
+	if sp.sink != nil && len(deltas) > 0 {
+		sp.sink(now, deltas) // di luar kunci sampler: sink mengunci Store
+	}
+}
+
+// update membaca /proc, memperbarui keadaan sampler, dan mengembalikan selisih byte per interface (kalau sink dipasang).
+func (sp *Sampler) update(now time.Time) map[string][2]uint64 {
 	cpu := parseCPUStat(readFile("/proc/stat"))
 	ifc := parseNetDev(readFile("/proc/net/dev"))
 	dev, _ := parseRoute(readFile("/proc/net/route"))
@@ -173,7 +198,12 @@ func (sp *Sampler) sample(now time.Time) {
 			sp.hist = append([]SysPoint(nil), sp.hist[len(sp.hist)-sysHistMax:]...)
 		}
 	}
+	var deltas map[string][2]uint64
+	if !first && sp.sink != nil {
+		deltas = diffIfaces(sp.ifc, ifc)
+	}
 	sp.cpu, sp.ifc, sp.at = cpu, ifc, now
+	return deltas
 }
 
 func (sp *Sampler) snapshot() (cpuPct float64, cores []float64, rate map[string][2]float64, hist []SysPoint, tot map[string]ifCtr) {

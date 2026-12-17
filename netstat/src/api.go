@@ -31,6 +31,21 @@ type Tp struct {
 	Name string `json:"name"`
 	Wifi int64  `json:"wifi"`
 	Data int64  `json:"data"`
+	Up   int64  `json:"up,omitempty"`   // hanya dim "iface": byte terkirim (tx)
+	Down int64  `json:"down,omitempty"` // hanya dim "iface": byte diterima (rx)
+}
+
+// topLimit: jumlah entri teratas per dim yang dikirim di ringkasan (periode lama tetap dibatasi supaya ringan).
+func topLimit(dim string) int {
+	switch dim {
+	case "proc", "client", "chain":
+		return 20
+	case "group":
+		return 12
+	case "iface":
+		return 16
+	}
+	return 8
 }
 
 type Summary struct {
@@ -160,6 +175,10 @@ func buildSummary(s *Store, cls *Classifier, st *Status, loc *time.Location, now
 					} else {
 						t.Data += c.Up + c.Down
 					}
+					if dim == "iface" {
+						t.Up += c.Up
+						t.Down += c.Down
+					}
 				}
 			}
 		}
@@ -169,10 +188,7 @@ func buildSummary(s *Store, cls *Classifier, st *Status, loc *time.Location, now
 		for dim := range e.Top {
 			l := e.Top[dim]
 			sort.Slice(l, func(i, j int) bool { return l[i].Wifi+l[i].Data > l[j].Wifi+l[j].Data })
-			limit := 8
-			if dim == "chain" {
-				limit = 20 // rincian route/exit memfilter daftar ini, jadi butuh lebih dari 8
-			}
+			limit := topLimit(dim)
 			if len(l) > limit {
 				l = l[:limit]
 			}

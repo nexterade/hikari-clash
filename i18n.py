@@ -760,6 +760,7 @@ MESSAGES = {
         "ns.step_ipk": "Bangun paket .ipk",
         "ns.after_android": "Laporan: http://127.0.0.1:9099/ di browser HP. Isi SECRET di /data/adb/hikari-stats/stats.conf bila controller pakai secret.",
         "ns.after_openwrt": "Buka LuCI > Services > Hikari NetStat, atau http://<IP-router>:9199/ (port 9199).",
+        "ns.m6h": "(copot paket/servis; data & config tetap)",
         # <<id-end>>
     },
     "en": {
@@ -1500,6 +1501,7 @@ MESSAGES = {
         "ns.step_ipk": "Build the .ipk package",
         "ns.after_android": "Report: http://127.0.0.1:9099/ in the phone browser. Set SECRET in /data/adb/hikari-stats/stats.conf if the controller uses a secret.",
         "ns.after_openwrt": "Open LuCI > Services > Hikari NetStat, or http://<router-IP>:9199/ (port 9199).",
+        "ns.m6h": "(remove package/service; data & config are kept)",
         # <<en-end>>
     },
 }

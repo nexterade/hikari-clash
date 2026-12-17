@@ -28,6 +28,7 @@ const (
 	NetWifi     = "wifi"
 	NetData     = "data"
 	NetInternal = "internal"
+	NetIface    = "iface" // penanda dim "iface" (pemakaian per interface router); bukan jaringan klien
 )
 
 type Ctr struct {
@@ -40,7 +41,7 @@ func (c *Ctr) add(up, down, conns int64) { c.Up += up; c.Down += down; c.Conns +
 
 type Day struct {
 	Nets map[string]*Ctr            `json:"nets"`
-	Dims map[string]map[string]*Ctr `json:"dims"` // dim -> "net|name" -> ctr
+	Dims map[string]map[string]*Ctr `json:"dims"`          // dim -> "net|name" -> ctr
 	Hrs  []int64                    `json:"hrs,omitempty"` // byte per jam (24 slot, semua jaringan); kosong di data lama
 	Act  []int32                    `json:"act,omitempty"` // menit aktif per jam (24 slot)
 }
@@ -100,6 +101,20 @@ func (s *Store) day(t time.Time) *Day {
 		s.f.Days[k] = d
 	}
 	return d
+}
+
+// addIface menambahkan selisih byte per interface (rx, tx) ke hari berjalan. Dipanggil sampler sistem di OpenWrt.
+func (s *Store) addIface(now time.Time, deltas map[string][2]uint64) {
+	if len(deltas) == 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	day := s.day(now)
+	for n, v := range deltas {
+		day.dim("iface", NetIface, n).add(int64(v[1]), int64(v[0]), 0) // Up = tx, Down = rx
+	}
+	s.dirty = true
 }
 
 func (d *Day) net(n string) *Ctr {
@@ -597,6 +612,9 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if platform == "openwrt" {
+		sys.sink = st.addIface // pemakaian harian per interface (usb0, eth0, ...)
+	}
 	go func() { // sampler sistem (CPU, kecepatan interface) buat kartu dasbor
 		sys.sample(time.Now())
 		t := time.NewTicker(3 * time.Second)

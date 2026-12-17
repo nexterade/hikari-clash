@@ -4480,11 +4480,12 @@ def feature_misc_netstat():
         print(f"  {C.CYAN}[1]{C.RESET} Install  {C.DIM}{_t('ns.m1h')}{C.RESET}")
         print(f"  {C.CYAN}[2]{C.RESET} Status")
         print(f"  {C.CYAN}[3]{C.RESET} Start   {C.CYAN}[4]{C.RESET} Restart   {C.CYAN}[5]{C.RESET} Stop")
+        print(f"  {C.CYAN}[6]{C.RESET} Uninstall  {C.DIM}{_t('ns.m6h')}{C.RESET}")
         print(f"  {C.CYAN}[0]{C.RESET} {_t('cm.back')}\n{sep(50)}")
-        pilih = ask_choice(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ", ("1", "2", "3", "4", "5", "0"))
+        pilih = ask_choice(f"{C.YELLOW}{_t('common.choose_menu')}{C.RESET} ", ("1", "2", "3", "4", "5", "6", "0"))
         if pilih == "0":
             return
-        action = {"1": "install", "2": "status", "3": "start", "4": "restart", "5": "stop"}[pilih]
+        action = {"1": "install", "2": "status", "3": "start", "4": "restart", "5": "stop", "6": "uninstall"}[pilih]
         if action == "install":
             steps, e = _ns_install_steps(ns, bx, tgt)
             if e:
@@ -4495,7 +4496,7 @@ def feature_misc_netstat():
         for title, _k, c in steps:
             print(f"\n  {C.BOLD}{title}{C.RESET} {C.DIM}{root_note}{C.RESET}\n    {C.DIM}$ {truncate(c, 110)}{C.RESET}")
         # status hanya membaca; aksi lain meminta persetujuan (default ya)
-        if action != "status" and not ask_yn(f"{C.YELLOW}{_t('bx.agree')}{C.RESET} ", default=True):
+        if action != "status" and not ask_yn(f"{C.YELLOW}{_t('bx.agree')}{C.RESET} ", default=(action != "uninstall")):
             warn(_t("bx.cancelled")); pause(); continue
         good = True
         for title, k, c in steps:

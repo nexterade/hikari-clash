@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -98,5 +99,46 @@ func TestSamplerRatesAndAPI(t *testing.T) {
 func TestDetectPlatform(t *testing.T) {
 	if detectPlatform("openwrt") != PlatOpenWrt || detectPlatform("box") != PlatBox {
 		t.Fatal("flag harus menang")
+	}
+}
+
+func TestDiffIfaces(t *testing.T) {
+	prev := map[string]ifCtr{"usb0": {rx: 1000, tx: 500}, "eth0": {rx: 10, tx: 10}, "lo": {rx: 1, tx: 1}, "br-lan": {rx: 50, tx: 50}, "veth1": {rx: 1, tx: 1}}
+	cur := map[string]ifCtr{"usb0": {rx: 1600, tx: 700}, "eth0": {rx: 5, tx: 40}, "lo": {rx: 9, tx: 9}, "br-lan": {rx: 50, tx: 50}, "veth1": {rx: 9, tx: 9}, "wwan0": {rx: 7, tx: 7}}
+	got := diffIfaces(prev, cur)
+	if len(got) != 1 || got["usb0"] != [2]uint64{600, 200} {
+		t.Fatalf("diff: %v (usb0 harus 600/200; eth0 reset, lo/veth dilewati, br-lan tanpa perubahan, wwan0 baru dilewati)", got)
+	}
+}
+
+func TestIfaceAccountingAndSummary(t *testing.T) {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	st := &Store{path: filepath.Join(t.TempDir(), "s.json"), loc: loc}
+	st.load()
+	now := time.Date(2026, 10, 20, 12, 0, 0, 0, loc)
+	st.addIface(now, map[string][2]uint64{"usb0": {600, 200}, "br-lan": {100, 300}})
+	st.addIface(now, map[string][2]uint64{"usb0": {400, 100}})
+	sum := buildSummary(st, &Classifier{}, &Status{}, loc, now)
+	var usb *Tp
+	for i, x := range sum.Daily[len(sum.Daily)-1].Top["iface"] {
+		if x.Name == "usb0" {
+			usb = &sum.Daily[len(sum.Daily)-1].Top["iface"][i]
+		}
+	}
+	if usb == nil || usb.Down != 1000 || usb.Up != 300 || usb.Wifi+usb.Data != 1300 {
+		t.Fatalf("usb0: %+v", usb)
+	}
+	if !st.dirty {
+		t.Fatal("harus ditandai dirty supaya ikut tersimpan")
+	}
+	// tidak masuk total jaringan harian
+	if sum.Daily[len(sum.Daily)-1].Nets[NetData].Down != 0 {
+		t.Fatalf("interface tidak boleh menambah total jaringan: %+v", sum.Daily[len(sum.Daily)-1].Nets)
+	}
+}
+
+func TestTopLimits(t *testing.T) {
+	if topLimit("proc") != 20 || topLimit("client") != 20 || topLimit("chain") != 20 || topLimit("exit") != 8 || topLimit("group") != 12 || topLimit("iface") != 16 {
+		t.Fatal("batas top tidak sesuai")
 	}
 }

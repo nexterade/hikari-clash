@@ -13,8 +13,9 @@ q = shlex.quote
 
 RUNNER = None            # tes: fungsi (kind, cmd, timeout) -> (rc, out)
 
-ACTIONS = ("install", "status", "start", "restart", "stop")
+ACTIONS = ("install", "status", "start", "restart", "stop", "uninstall")
 ANDROID_DIR = "/data/adb/hikari-stats"
+ANDROID_SERVICE = "/data/adb/service.d/hikari-stats.sh"
 OPENWRT_INIT = "/etc/init.d/hikari-stats"
 OPENWRT_CONF = "/etc/hikari-stats/stats.conf"
 
@@ -145,6 +146,8 @@ def control_cmds(kind, action, repo=None, ipk=None, root_path=lambda p: p):
                 raise ValueError("path .ipk diperlukan")
             return [f"opkg install {q(ipk)}"]
         g = _guard(OPENWRT_INIT, kind)
+        if action == "uninstall":
+            return [f"{g}; opkg remove hikari-netstat"]    # stats.conf dan stats.json tetap (conffile / data)
         if action == "status":
             return [f"{g}; {OPENWRT_INIT} status; opkg list-installed hikari-netstat 2>/dev/null; "
                     f"grep -E '^(LISTEN|API|DATA)=' {OPENWRT_CONF} 2>/dev/null; logread -e hikari-stats 2>/dev/null | tail -n 5"]
@@ -156,6 +159,9 @@ def control_cmds(kind, action, repo=None, ipk=None, root_path=lambda p: p):
                 raise ValueError("folder repo diperlukan")
             return [f"sh {q(root_path(os.path.join(repo, 'netstat', 'install.sh')))}"]
         g = _guard(ctl, kind)
+        if action == "uninstall":    # sama dengan `install.sh uninstall`, tapi tidak butuh folder repo
+            return [f"{g}; sh {ctl} stop; rm -f {ANDROID_SERVICE} {ANDROID_DIR}/hikari-stats {ctl} {ANDROID_DIR}/stats.pid; "
+                    f"echo 'dicopot. Data & config tetap ada di {ANDROID_DIR}'"]
         return [f"{g}; sh {ctl} {action}"]
     raise ValueError("platform tidak didukung")
 

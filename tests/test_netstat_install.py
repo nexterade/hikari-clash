@@ -65,6 +65,11 @@ class Pure(unittest.TestCase):
         self.assertIn("/data/adb/hikari-stats/stats-ctl.sh stop", a)
         inst = ns.control_cmds("android", "install", "/sdcard/Project/hikari-clash", root_path=bx.root_path)[0]
         self.assertEqual(inst, "sh /data/media/0/Project/hikari-clash/netstat/install.sh")
+        self.assertIn("opkg remove hikari-netstat", ns.control_cmds("openwrt", "uninstall")[0])
+        un = ns.control_cmds("android", "uninstall")[0]
+        self.assertIn("stats-ctl.sh stop", un)
+        self.assertIn("/data/adb/service.d/hikari-stats.sh", un)
+        self.assertIn("rm -f", un)
         with self.assertRaises(ValueError):
             ns.control_cmds("openwrt", "install")
         with self.assertRaises(ValueError):
@@ -180,6 +185,19 @@ class Menu(unittest.TestCase):
         self.assertIn("Android", out)
         self.assertTrue(any(c.startswith("sh ") and c.endswith("netstat/install.sh") for c in rooted), rooted)
         self.assertTrue(any("stats-ctl.sh restart" in c for c in rooted), rooted)
+
+    def test_openwrt_uninstall_default_is_no(self):
+        self.openwrt()
+        import platform
+        orig = platform.machine
+        platform.machine = lambda: "aarch64"
+        try:
+            self.run_menu(["6", "", "", "0"])          # Enter = tidak
+            self.assertEqual([c for k, c in self.calls if "opkg remove" in c], [])
+            self.run_menu(["6", "y", "", "0"])
+        finally:
+            platform.machine = orig
+        self.assertEqual(len([c for k, c in self.calls if "opkg remove hikari-netstat" in c]), 1)
 
     def test_unsupported_platform(self):
         h.is_openwrt = lambda root="/": False

@@ -4,6 +4,18 @@ Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); atu
 Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.33.0] - 2026-12-17
+
+### Added
+- **NetStat on OpenWrt, per-interface usage:** a new "Interfaces" list (usb0, br-lan, eth0, nikki, ...) shows daily, weekly and monthly traffic, with download/upload in the detail view. It is counted from `/proc/net/dev` every 3 seconds, so it keeps working while Mihomo is stopped.
+- **Uninstall** in Miscellaneous > Install NetStat. OpenWrt runs `opkg remove hikari-netstat`; Android stops the service and removes its files. `stats.conf` and `stats.json` are kept, and the confirmation defaults to "no".
+
+### Changed
+- **More accurate "All time" numbers and ranks:** each period now keeps more of its biggest entries (apps and clients 20, routes 12, interfaces 16, exit paths 8, chains 20, up from 8). The page still lists the top 8; the detail view uses the full list.
+
+### Notes
+- Interface data starts accumulating once this version runs; earlier periods have none. `br-lan` includes the traffic of its member ports, so do not add it to `eth0`.
+
 ## [0.32.1] - 2026-12-17
 
 ### Changed
