@@ -169,8 +169,12 @@ func buildSummary(s *Store, cls *Classifier, st *Status, loc *time.Location, now
 		for dim := range e.Top {
 			l := e.Top[dim]
 			sort.Slice(l, func(i, j int) bool { return l[i].Wifi+l[i].Data > l[j].Wifi+l[j].Data })
-			if len(l) > 8 {
-				l = l[:8]
+			limit := 8
+			if dim == "chain" {
+				limit = 20 // rincian route/exit memfilter daftar ini, jadi butuh lebih dari 8
+			}
+			if len(l) > limit {
+				l = l[:limit]
 			}
 			e.Top[dim] = l
 		}

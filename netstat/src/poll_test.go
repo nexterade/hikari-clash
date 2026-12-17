@@ -180,3 +180,53 @@ func TestRemainderFallbackShare(t *testing.T) {
 		t.Fatalf("sisa harus ke wifi (rasio terakhir): wifi=%d internal=%d", w, in)
 	}
 }
+
+func TestChainDim(t *testing.T) {
+	if got := chainKey([]string{"magadir [x]", "PROXY LIST", "INJECT"}); got != "INJECT\x1fPROXY LIST\x1fmagadir [x]" {
+		t.Fatalf("chainKey: %q", got)
+	}
+	if chainKey(nil) != "" {
+		t.Fatal("chain kosong harus kosong")
+	}
+	if got := chainKey([]string{"a\x1fb", "G"}); got != "G\x1fa b" {
+		t.Fatalf("pemisah di dalam nama harus diganti: %q", got)
+	}
+
+	var cur []fc
+	var tu, td int64
+	srv := serve(t, &cur, &tu, &td)
+	defer srv.Close()
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	st := &Store{path: filepath.Join(t.TempDir(), "s.json"), loc: loc}
+	st.load()
+	cls := &Classifier{wifi: []netip.Prefix{netip.MustParsePrefix("192.168.0.0/16")}}
+	p := &Poller{api: srv.URL, secret: "s3", cl: srv.Client(), store: st, cls: cls, st: &Status{}, last: map[string]seenConn{}, baseline: true, share: map[string]float64{}}
+	now := time.Date(2026, 10, 20, 12, 0, 0, 0, loc)
+	cur = []fc{{"a", 0, 0, "192.168.3.100", "com.x", []string{"node1", "LIST", "Inject"}, time.Time{}}}
+	p.poll(now)
+	cur = []fc{
+		{"a", 100, 600, "192.168.3.100", "com.x", []string{"node1", "LIST", "Inject"}, time.Time{}},
+		{"b", 10, 40, "192.168.3.100", "com.y", []string{"DIRECT", "Wifi"}, time.Time{}},
+	}
+	tu, td = 110, 640
+	p.poll(now)
+	st.mu.Lock()
+	d := st.day(now)
+	m := d.Dims["chain"]
+	st.mu.Unlock()
+	c := m[NetWifi+"|Inject\x1fLIST\x1fnode1"]
+	if c == nil || c.Up != 100 || c.Down != 600 {
+		t.Fatalf("chain node: %+v (%v)", c, m)
+	}
+	if c := m[NetWifi+"|Wifi\x1fDIRECT"]; c == nil || c.Down != 40 {
+		t.Fatalf("chain direct: %+v", c)
+	}
+	// ringkasan menyimpan lebih dari 8 chain per periode
+	for i := 0; i < 15; i++ {
+		d.dim("chain", NetWifi, "G\x1fn"+string(rune('a'+i))).add(1, int64(10+i), 0)
+	}
+	sum := buildSummary(st, cls, &Status{}, loc, now)
+	if got := len(sum.Daily[len(sum.Daily)-1].Top["chain"]); got != 17 {
+		t.Fatalf("top chain harus 17 (<=20), dapat %d", got)
+	}
+}

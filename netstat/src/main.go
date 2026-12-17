@@ -294,6 +294,23 @@ type Poller struct {
 	actMin      int64              // menit (unix/60) terakhir yang sudah dihitung "aktif"
 }
 
+// chainSep memisahkan elemen jalur outbound pada nama dim "chain". Nama node bisa memuat hampir semua karakter,
+// jadi dipakai karakter pemisah unit (U+001F) yang tidak muncul di nama proxy.
+const chainSep = "\x1f"
+
+// chainKey: urutan tampil seperti zashboard (group aturan ➜ ... ➜ node). Mihomo mengirim `chains` terbalik
+// (elemen pertama = outbound terakhir/node, elemen terakhir = group yang ditunjuk aturan).
+func chainKey(chains []string) string {
+	if len(chains) == 0 {
+		return ""
+	}
+	parts := make([]string, len(chains))
+	for i, c := range chains {
+		parts[len(chains)-1-i] = strings.ReplaceAll(c, chainSep, " ")
+	}
+	return strings.Join(parts, chainSep)
+}
+
 func exitKind(chains []string) string {
 	if len(chains) == 0 {
 		return "?"
@@ -434,6 +451,9 @@ func (p *Poller) poll(now time.Time) {
 		day.dim("proc", net, proc).add(du, dd, newc)
 		day.dim("group", net, grp).add(du, dd, newc)
 		day.dim("exit", net, exitKind(c.Chains)).add(du, dd, newc)
+		if ck := chainKey(c.Chains); ck != "" {
+			day.dim("chain", net, ck).add(du, dd, newc) // jalur outbound lengkap (group ➜ ... ➜ node), dipakai rincian route/exit
+		}
 		if net != NetInternal && c.Metadata.SourceIP != "" {
 			day.dim("client", net, c.Metadata.SourceIP).add(du, dd, newc) // pemakai terbanyak (per IP klien)
 		}

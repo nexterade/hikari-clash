@@ -3,6 +3,15 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.32.0] - 2026-12-17
+
+### Ditambahkan
+- **NetStat, rincian route dan exit path:** mengetuk route (Top routes) atau exit path (Direct/Proxy/Reject/DNS) kini menampilkan **5 chain outbound teratas**, lengkap seperti dashboard Mihomo (`group → ... → node`), dengan pemakaian dan porsi tiap chain. Berlaku di Android dan OpenWrt.
+- Collector mencatat dimensi baru `chain` (jalur outbound lengkap per koneksi). Tiap periode menyimpan 20 chain terbesar.
+
+### Catatan
+- Data chain baru terkumpul sejak versi ini jalan; periode sebelumnya menampilkan pesan "belum ada data chain". Data lama tetap terbaca, dan ekspor/impor tetap kompatibel.
+
 ## [0.31.0] - 2026-12-17
 
 ### Diperbaiki
