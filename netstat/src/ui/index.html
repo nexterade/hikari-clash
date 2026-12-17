@@ -228,6 +228,13 @@ dialog.dlg::backdrop{background:rgba(5,5,11,.76)}
 .x{width:40px;height:40px;flex:none;font:400 18px/1 var(--mono);background:var(--panel2);color:var(--ink)}
 .x[hidden]{display:none}
 .dsub{font:400 13px/1.5 var(--mono);color:var(--ink2)}
+.ctbl{font-size:13px}.ctbl th,.ctbl td{padding:8px 6px}
+.ctbl tr.me td{background:var(--panel2);font-weight:700}
+.ctbl tr[data-open]{cursor:pointer}.ctbl tr[data-open]:hover td{background:var(--panel2)}
+.ctbl td.pos{color:var(--neon-y)}.ctbl td.neg{color:var(--ink2)}
+.cmp th:nth-child(2),.cmp td:nth-child(2){text-align:left;font-family:var(--ui);font-weight:500;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+.cmp tr.me td:nth-child(2){font-weight:700}
+.cmpseg{margin:2px 0 10px;flex-wrap:wrap}
 .dbody{display:grid;gap:14px}
 .dbody h3{font:700 13px/1 var(--ui);color:var(--ink2);margin-bottom:8px}
 .trend{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;height:70px;align-items:end}
@@ -580,6 +587,9 @@ en:{
   dClose:"Close",dBack:"Back",
   dTotal:"Total",dUpDown:"Upload / download",dShare:"Share of period",dRank:"Rank in period",dTop8:"top {0}",dTrend:"Trend across periods",dBest:"Biggest period",dAvgP:"Average (periods with data)",
   dTop8note:"Top lists only keep the 8 biggest entries per period, so periods where this isn't in the top 8 show as empty.",
+  cUsage:"Total usage",cCompare:"Compared with other clients",cToday:"Today",cWeek:"This week",cMonth:"This month",cAll:"All time",
+  cColThis:"This client",cColAll:"All clients",cColShare:"Share",cColRank:"Rank",cColClient:"Client",cColUse:"Usage",cColDiff:"vs this",
+  cAvgOthers:"Average of other clients",cRatio:"This client vs average",cNote:"Estimates from connections through Mihomo. Each period keeps only its top 8 clients, so \"All time\" and ranks can be lower than reality.",cNone:"No client data for this period.",cThis:"this client",
   dNotInTop:"Not in this period's top list.",dTopApps:"Top apps",dHourOf:"Hour {0}",dActMin:"Active minutes",dRate:"≈ {0} per active minute",dDayShare:"Share of period",
   dJump:"Open this period",dNoHourAct:"No active-minute data for this hour.",
   ud:"d",uh:"h",um:"m",us:"s",
@@ -643,6 +653,9 @@ id:{
   dClose:"Tutup",dBack:"Kembali",
   dTotal:"Total",dUpDown:"Unggah / unduh",dShare:"Porsi periode",dRank:"Peringkat di periode",dTop8:"top {0}",dTrend:"Tren antar periode",dBest:"Periode terbesar",dAvgP:"Rata-rata (periode yang ada data)",
   dTop8note:"Daftar teratas hanya menyimpan 8 entri terbesar per periode, jadi periode di mana ini tidak masuk top 8 tampil kosong.",
+  cUsage:"Total pemakaian",cCompare:"Dibanding klien lain",cToday:"Hari ini",cWeek:"Minggu ini",cMonth:"Bulan ini",cAll:"Keseluruhan",
+  cColThis:"Klien ini",cColAll:"Semua klien",cColShare:"Porsi",cColRank:"Peringkat",cColClient:"Klien",cColUse:"Pemakaian",cColDiff:"vs ini",
+  cAvgOthers:"Rata-rata klien lain",cRatio:"Klien ini vs rata-rata",cNote:"Perkiraan dari koneksi lewat Mihomo. Tiap periode hanya menyimpan 8 klien teratas, jadi \"Keseluruhan\" dan peringkat bisa lebih rendah dari aslinya.",cNone:"Belum ada data klien untuk periode ini.",cThis:"klien ini",
   dNotInTop:"Tidak masuk daftar teratas periode ini.",dTopApps:"App teratas",dHourOf:"Jam {0}",dActMin:"Menit aktif",dRate:"≈ {0} per menit aktif",dDayShare:"Porsi periode",
   dJump:"Buka periode ini",dNoHourAct:"Belum ada data menit aktif untuk jam ini.",
   ud:"hr",uh:"j",um:"mnt",us:"dtk",
@@ -1057,7 +1070,7 @@ function drawClients(){
       port=c.port?t("sharedPort",c.port,per[c.iface]||1):(c.iface?t("viaIface",c.iface):""),
       right='<b>'+(u!==undefined?esc(fmt(u)):"–")+'</b>'+esc(c.online?t("online"):t("offline"))+(c.lease>0?" · "+esc(t("leaseLeft",durFull(c.lease))):"");
     const inner='<div><div class="cl-n">'+esc(c.name||c.mac||c.ip)+'<span class="badge">'+tag+'</span></div><div class="cl-s mono">'+esc(c.ip)+'</div><div class="cl-s">'+esc(port)+'</div></div><div class="cl-r">'+right+'</div>';
-    return u!==undefined&&td?'<button type="button" class="cl'+(c.online?"":" off")+'" data-open="item" data-dim="client" data-name="'+esc(c.ip)+'" data-g="daily" data-key="'+esc(td.key)+'">'+inner+'</button>'
+    return td?'<button type="button" class="cl'+(c.online?"":" off")+'" data-open="item" data-dim="client" data-name="'+esc(c.ip)+'" data-g="daily" data-key="'+esc(td.key)+'">'+inner+'</button>'
       :'<div class="cl'+(c.online?"":" off")+'">'+inner+'</div>'}).join(""):'<div class="empty">'+esc(t("noClients"))+'</div>';
 }
 function drawTalkers(){
@@ -1113,8 +1126,9 @@ function renderDetail(){
   else if(sp.t==="item"){title=dn(sp.name,sp.dim);sub=t(KIND[sp.dim])+" · "+labelG(sp.g,e);html=dItem(sp,e)}
   else if(sp.t==="hour"){title=t("dHourOf",hrRange(sp.h));sub=labelG(sp.g,e);html=dHour(sp,e)}
   $("#dTitle").textContent=title;
+  const sc0=dlg.querySelector(".dlg-in"),st=sc0?sc0.scrollTop:0;
   $("#dBody").innerHTML=(sub?'<div class="dsub">'+esc(sub)+'</div>':"")+html;
-  $("#dBack").hidden=!sp.from;
+  $("#dBack").hidden=!sp.from;if(sc0&&sp.t==="item"&&sp.keep)sc0.scrollTop=st;
 }
 function dPeriod(sp,e){
   const pr=PAIR(e.nets),dud=DU(e.nets),T=pr[0]+pr[1],ph=peakHour(e),du=e.daysUsed||0;
@@ -1131,7 +1145,42 @@ function dPeriod(sp,e){
   if(sp.g!=="daily"||sp.key!==sel||gran!=="daily")h+='<div class="btns"><button type="button" class="btn" data-open="sel" data-g="'+sp.g+'" data-key="'+esc(sp.key)+'">'+esc(t("dJump"))+'</button></div>';
   return h;
 }
+function cScopes(){
+  const last=g=>S[g]&&S[g][S[g].length-1];
+  const one=(id,lk,e)=>{const l=((e&&e.top&&e.top.client)||[]).map(x=>({name:x.name,v:x.wifi+x.data})).sort((a,b)=>b.v-a.v);return{id,label:t(lk),total:e?etot(e):0,list:l}};
+  const m={};let all=0;(S.monthly||[]).forEach(e=>{all+=etot(e);((e.top&&e.top.client)||[]).forEach(x=>{m[x.name]=(m[x.name]||0)+x.wifi+x.data})});
+  return[one("daily","cToday",last("daily")),one("weekly","cWeek",last("weekly")),one("monthly","cMonth",last("monthly")),
+    {id:"all",label:t("cAll"),total:all,list:Object.keys(m).map(k=>({name:k,v:m[k]})).sort((a,b)=>b.v-a.v)}];
+}
+const sn=ip=>{const c=SYS&&SYS.clients.find(x=>x.ip===ip);return c&&c.name?c.name:ip};
+const pctS=(v,T)=>T>0?nf(v/T*100,v/T>=.1?0:1)+"%":"–";
+function dClient(sp,e){
+  const sc=cScopes(),cur=sc.find(x=>x.id===(sp.cmp||"daily"))||sc[0];
+  const mine=x=>{const f=x.list.find(y=>y.name===sp.name);return f?f.v:0};
+  const rk=x=>{const i=x.list.findIndex(y=>y.name===sp.name);return i<0?"–":"#"+(i+1)+" / "+x.list.length};
+  const f0=(((e.top&&e.top.client)||[]).find(x=>x.name===sp.name));
+  let h='<div><h3>'+esc(t("cUsage"))+'</h3><div class="tbl"><table class="ctbl"><thead><tr><th>'+esc(t("colPeriod"))+'</th><th>'+esc(t("cColThis"))+'</th><th>'+esc(t("cColAll"))+'</th><th>'+esc(t("cColShare"))+'</th><th>'+esc(t("cColRank"))+'</th></tr></thead><tbody>'+
+    sc.map(x=>{const v=mine(x);return '<tr><td>'+esc(x.label)+'</td><td>'+(v>0?fmt(v):"–")+'</td><td>'+(x.total>0?fmt(x.total):"–")+'</td><td>'+(v>0?pctS(v,x.total):"–")+'</td><td>'+esc(v>0?rk(x):"–")+'</td></tr>'}).join("")+
+    '</tbody></table></div></div>';
+  const me=mine(cur),rows=cur.list.slice(0,8);
+  if(me>0&&!rows.some(x=>x.name===sp.name))rows.push({name:sp.name,v:me});
+  const n=Math.max(cur.list.length,(SYS&&SYS.clients.length)||0,1),avgO=n>1?Math.max(0,cur.total-me)/(n-1):0;
+  h+='<div><h3>'+esc(t("cCompare"))+'</h3><div class="seg cmpseg" role="group">'+sc.map(x=>'<button type="button" aria-pressed="'+(x.id===cur.id)+'" data-open="cmp" data-cmp="'+x.id+'">'+esc(x.label)+'</button>').join("")+'</div>';
+  if(!rows.length)h+='<div class="empty">'+esc(t("cNone"))+'</div>';
+  else{
+    h+='<div class="tbl"><table class="ctbl cmp"><thead><tr><th>#</th><th>'+esc(t("cColClient"))+'</th><th>'+esc(t("cColUse"))+'</th><th>'+esc(t("cColShare"))+'</th><th>'+esc(t("cColDiff"))+'</th></tr></thead><tbody>'+
+    rows.map(x=>{const isMe=x.name===sp.name,i=cur.list.findIndex(y=>y.name===x.name),d=x.v-me,
+      attr=isMe?"":' data-open="item" data-dim="client" data-name="'+esc(x.name)+'" data-g="'+sp.g+'" data-key="'+esc(sp.key)+'" tabindex="0"';
+      return '<tr class="'+(isMe?"me":"")+'"'+attr+'><td>'+(i<0?"–":i+1)+'</td><td title="'+esc(dn(x.name,"client"))+'">'+esc(sn(x.name))+(isMe?' ★':"")+'</td><td>'+fmt(x.v)+'</td><td>'+pctS(x.v,cur.total)+'</td><td class="'+(isMe?"":d>0?"pos":"neg")+'">'+(isMe?"—":(d>0?"+":"−")+fmt(Math.abs(d)))+'</td></tr>'}).join("")+'</tbody></table></div>';
+    if(me>0&&avgO>0)h+=kv(t("cAvgOthers"),fmt(avgO))+kv(t("cRatio"),nf(me/avgO,me/avgO>=10?0:1)+"×");
+  }
+  return h+'<div class="note" style="margin-top:8px">'+esc(t("cNote"))+'</div></div>';
+}
 function dItem(sp,e){
+  if(OW&&sp.dim==="client"){
+    const f=((e.top&&e.top.client)||[]).find(x=>x.name===sp.name),T=f?f.wifi+f.data:0;
+    return '<div><div class="big" style="font-size:clamp(44px,13vw,64px);margin:0 0 6px">'+fmtBig(T)+'</div></div>'+dClient(sp,e);
+  }
   const list=(e.top&&e.top[sp.dim])||[], idx=list.findIndex(x=>x.name===sp.name);
   if(idx<0)return '<div class="empty">'+esc(t("dNotInTop"))+'</div>';
   const it=list[idx], tt=it.wifi+it.data, PT=etot(e), share=PT>0?tt/PT*100:0;
@@ -1164,6 +1213,7 @@ document.addEventListener("click",ev=>{
   const o=el.dataset, from=dlg.open?DT:null;
   if(o.open==="period")openDetail({t:"period",g:o.g,key:o.key,from});
   else if(o.open==="item")openDetail({t:"item",dim:o.dim,name:o.name,g:o.g,key:o.key,from});
+  else if(o.open==="cmp"){if(DT){DT.cmp=o.cmp;DT.keep=1;renderDetail()}}
   else if(o.open==="hour")openDetail({t:"hour",g:o.g,key:o.key,h:+o.h,from});
   else if(o.open==="sel"){gran=o.g;sel=o.key;if(dlg.open)dlg.close();render();toPeriod()}
 });

@@ -3,6 +3,14 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.28.0] - 2026-12-17
+
+### Ditambahkan
+- **NetStat OpenWrt, rincian klien:** mengetuk klien kini membuka tabel total pemakaian (hari ini, minggu ini, bulan ini, keseluruhan) lengkap dengan porsi dan peringkat, plus tabel perbandingan dengan klien lain per periode (pemakaian, porsi, selisih, dan rata-rata klien lain). Klien yang belum punya pemakaian hari ini juga bisa diketuk. Dari tabel perbandingan, ketuk klien lain untuk berpindah.
+
+### Catatan
+- Tiap periode hanya menyimpan 8 klien teratas, jadi angka "Keseluruhan" dan peringkat adalah perkiraan. Tampilan Android (Box) tidak berubah.
+
 ## [0.27.1] - 2026-12-17
 
 ### Ditambahkan
