@@ -3,6 +3,11 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.27.1] - 2026-12-17
+
+### Ditambahkan
+- **Dokumen English** di `docs/en/`: `usage.md`, `openwrt.md`, dan `faq.md`. Tiap file punya tautan ke versi Indonesia, dan sebaliknya. `README.en.md` kini menaut ke versi English tersebut.
+
 ## [0.27.0] - 2026-12-16
 
 ### Diubah

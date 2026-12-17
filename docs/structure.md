@@ -51,6 +51,7 @@ hikari-clash/
 │   ├── src/                     #   kode Go + ui/index.html + tes
 │   ├── install.sh  stats-ctl.sh  stats.conf.example  build.sh
 ├── docs/                        # Dokumentasi lengkap (usage, faq, tips, …)
+│   ├── en/                      #   Versi English: usage, openwrt, faq (docs/language.md)
 │   └── img/                     #   Banner + screenshot untuk README
 ├── AUDIT.md                     # Perbandingan template, temuan audit, saran
 └── hasil/                       # (otomatis) hasil generate; uri-history/ = riwayat paste URI

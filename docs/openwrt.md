@@ -1,6 +1,6 @@
 # 🐧 Hikari-clash di OpenWrt
 
-> [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi)
+> [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi) · [English](en/openwrt.md)
 
 Nikki dan OpenClash berjalan di OpenWrt, jadi generator bisa dipakai langsung di router lewat SSH atau LuCI → Services → Terminal (ttyd). Tiga cara pasang; pilih satu.
 

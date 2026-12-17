@@ -1,6 +1,6 @@
 # 🚀 Cara Pakai
 
-> [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi)
+> [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi) · [English](en/usage.md)
 
 ```bash
 cd /storage/emulated/0/Project/hikari-clash

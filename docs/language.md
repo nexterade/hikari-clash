@@ -19,7 +19,8 @@ CLI bisa memakai bahasa Indonesia (default) atau English. Penerjemahan dikerjaka
 | Teks hasil dari `bugtest.py` (alasan varian, laporan), status `nodetest` | ⏳ belum, tetap Indonesia |
 | Pesan dari modul lain (validator, label preset DNS, contoh format DNS) | ⏳ belum, tetap Indonesia |
 | README | ✅ [README.en.md](../README.en.md) |
-| `docs/*.md` | ⏳ belum, tetap Indonesia |
+| `docs/en/usage.md`, `docs/en/openwrt.md`, `docs/en/faq.md` | ✅ |
+| `docs/*.md` lainnya | ⏳ belum, tetap Indonesia |
 | Halaman NetStat | ✅ (EN/ID sejak awal) |
 
 Teks yang belum diterjemahkan tidak error: ia tetap tampil Indonesia.
@@ -27,3 +28,7 @@ Teks yang belum diterjemahkan tidak error: ia tetap tampil Indonesia.
 ## Menambah teks baru (untuk kontributor)
 
 Semua teks ada di `i18n.py` (`MESSAGES["id"]` dan `MESSAGES["en"]`). Pakai `t("kunci", nama=nilai)` (di `hikari_converter.py` aliasnya `_t`). Kunci wajib ada di **kedua** bahasa dengan placeholder `{...}` yang sama; `tests/test_i18n.py` menggagalkan tes kalau tidak. Modul baru yang diimpor `hikari_converter.py` harus masuk `RUNTIME_PY` di `packaging/openwrt/build_ipk.py` agar ikut paket `.ipk`.
+
+## Dokumen English
+
+Versi English ada di `docs/en/` (nama file sama dengan versi Indonesia). Tiap file memuat tautan ke versi Indonesia dan sebaliknya. Saat mengubah `docs/usage.md`, `docs/openwrt.md`, atau `docs/faq.md`, ubah juga versi `docs/en/`-nya.

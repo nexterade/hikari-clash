@@ -16,7 +16,7 @@ one template → ready for **Box for Root**, **Nikki**, and **OpenClash**
 
 </div>
 
-> **Language status:** the CLI main menu can be switched to English (menu `L`, or `HIKARI_LANG=en`); the other screens are being translated step by step and still show Indonesian until then. This README is complete in English; the pages under `docs/` are still in Indonesian. See [docs/language.md](docs/language.md).
+> **Language status:** the CLI main menu can be switched to English (menu `L`, or `HIKARI_LANG=en`); the other screens are being translated step by step and still show Indonesian until then. This README is complete in English; `docs/en/` has English versions of usage, OpenWrt, and FAQ, and the other pages under `docs/` are still in Indonesian. See [docs/language.md](docs/language.md).
 
 ---
 
@@ -62,7 +62,7 @@ Managing a Mihomo config across three platforms is a hassle: different ports, di
 | 🌐 **DNS menu** | Presets (Cloudflare+Google, Quad9, NextDNS, AdGuard, [BebasDNS](https://github.com/bebasid/bebasdns)) with **DoH / DoT / DoQ**, or **manual custom** (IP, DoH, DoH3, DoT, DoQ, UDP/TCP, `system`, `dhcp://`, `#proxy` suffix) per field — validated, with diff preview; template format & comments preserved |
 | 📦 **Box Utilities** | Rooted Android + Box for Root: start / stop / restart, install generated output to `/data/adb/box/clash/` (with approval), switch the active config via `settings.ini`, view config, dashboard, logs, update — see [docs/box.md](docs/box.md) |
 | 🧪 **Miscellaneous** | `.mrs` ⇄ `.yaml`/`.txt` rule-provider converter, config tester (+ `mihomo -t`), node tester (offline / via core), route tester, **sniffer only** (connection-sniffing config + inspector) — see [menu 5](docs/misc-tools.md) |
-| 🪪 **User info** | Under the banner: IP (local + public), location, **WiFi/Data** network, **core status** (`Box Active` / `Nikki Active`), usage, core version, ping. IP masking for screenshots — see [usage](docs/usage.md#info-di-bawah-banner) |
+| 🪪 **User info** | Under the banner: IP (local + public), location, **WiFi/Data** network, **core status** (`Box Active` / `Nikki Active`), usage, core version, ping. IP masking for screenshots — see [usage](docs/en/usage.md#info-under-the-banner) |
 | 📊 **NetStat** | **Standalone** traffic statistics collector: daily/weekly/monthly, WiFi vs Data, top apps, data plan quota — see [NetStat](#-hikari-netstat) |
 | 🛡️ **Safe** | Automatic `.bak` backups, validated input, `PermissionError` handled, dashboard secret choice (default `hikari` / random) |
 
@@ -123,7 +123,7 @@ python3 hikari_converter.py
 
 > In Termux do not clone into `~` (you will hit `PermissionError`).
 
-**OpenWrt (`.ipk` package):** one file for every opkg-based router. Build, then install: `python3 packaging/openwrt/build_ipk.py`, copy to the router (`scp -O`), `opkg install`, run `hikari-clash`. NetStat has its own `.ipk` (`build_netstat_ipk.py`, default `aarch64_generic`); build both if you want both. On OpenWrt the Box options are hidden. Full steps + methods A/B: [docs/openwrt.md](docs/openwrt.md) (Indonesian).
+**OpenWrt (`.ipk` package):** one file for every opkg-based router. Build, then install: `python3 packaging/openwrt/build_ipk.py`, copy to the router (`scp -O`), `opkg install`, run `hikari-clash`. NetStat has its own `.ipk` (`build_netstat_ipk.py`, default `aarch64_generic`); build both if you want both. On OpenWrt the Box options are hidden. Full steps + methods A/B: [docs/en/openwrt.md](docs/en/openwrt.md).
 
 Optional: `.mrs` conversion (menu 5 → 1) needs zstd. Python 3.14+ includes it; otherwise: `pkg install zstd` (Termux), `pip install zstandard`, or `opkg install libzstd zstd` (OpenWrt). Check in menu `5 → 5`.
 
@@ -179,7 +179,7 @@ Quick flow: **paste links** → **preview** → choose **platform** (`B` Box · 
 | 🐧 Nikki | `hasil/full_config_nikki/` | `<operator>.yaml` (v2.0: `config.yaml`) → `/etc/nikki/profiles/`; `proxy/` + `ruleset/` → `/etc/nikki/run/` |
 | 🐧 OpenClash | `hasil/full_config_openclash/` | `<operator>.yaml` (v2.0: `config.yaml`) → `/etc/openclash/config/`; `proxy_provider/` + `rule_provider/` → `/etc/openclash/` |
 
-Detailed steps for each menu: [docs/usage.md](docs/usage.md). Install details & per-platform output differences: [docs/platforms.md](docs/platforms.md).
+Detailed steps for each menu: [docs/en/usage.md](docs/en/usage.md). Install details & per-platform output differences: [docs/platforms.md](docs/platforms.md).
 
 ---
 
@@ -208,7 +208,7 @@ The pages below are currently in Indonesian.
 
 | Document | Contents |
 |---|---|
-| [docs/usage.md](docs/usage.md) | Convert, Regenerate, Clash ➜ URI flows, Edit Configuration (ports, template, DNS, emoji) |
+| [docs/en/usage.md](docs/en/usage.md) | Convert, Regenerate, Clash ➜ URI flows, Edit Configuration (ports, template, DNS, emoji) |
 | [docs/bugtest.md](docs/bugtest.md) | Bug test / Custom: many SNI · Host · Address at once, Lazy mode (all methods automatically), Phantom, TCP / Mihomo / V2Ray modes, output |
 | [CHANGELOG.md](CHANGELOG.md) | Change history per app version (SemVer) |
 | [docs/language.md](docs/language.md) | CLI language: how to switch, status, how to add texts |
@@ -222,7 +222,7 @@ The pages below are currently in Indonesian.
 | [docs/netstat.md](docs/netstat.md) | Hikari NetStat: install, configuration, API, security |
 | [docs/tips.md](docs/tips.md) | Tips & tricks, including DNS, secret, debugging |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Symptom → cause → fix |
-| [docs/faq.md](docs/faq.md) | Frequently asked questions |
+| [docs/en/faq.md](docs/en/faq.md) | Frequently asked questions |
 | [docs/structure.md](docs/structure.md) | Full folder tree |
 | [AUDIT.md](AUDIT.md) | Template comparison, audit findings, suggestions |
 
@@ -231,7 +231,7 @@ The pages below are currently in Indonesian.
 ## 🗺️ Roadmap
 
 - [x] Local config tester + `mihomo -t` (menu 5 → 2) · [ ] Automated tests with the real core in CI
-- [x] English CLI main menu · [ ] Translate the remaining CLI screens and `docs/`
+- [x] English CLI main menu · [ ] Translate the remaining CLI texts and the other `docs/` pages (usage, OpenWrt, FAQ done)
 - [ ] Platform overlays as files (`platforms/*.yaml`) instead of inside the code
 - [ ] Protocols: `ss://`, `hy2://`, TUIC, `xhttp`
 - [ ] Non-interactive mode (`--platform nikki --input nodes.txt --offline`)
