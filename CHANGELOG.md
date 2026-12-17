@@ -3,6 +3,14 @@
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.31.0] - 2026-12-17
+
+### Diperbaiki
+- **`SyntaxError` di Python 3.11** (OpenWrt 24.10 memakai 3.11): dua baris di menu Rule-Provider Converter memakai f-string bersarang yang hanya valid di Python 3.12+, sehingga `hikari-clash` gagal start di router dengan pesan `f-string: unmatched '('`. Bug ini masuk sejak 0.25.0. Seluruh modul kini dites kompilasi di Python lama (`tests/test_py_compat.py`).
+
+### Diubah
+- **NetStat, tabel pemakaian (harian/mingguan/bulanan):** default hanya menampilkan 7 periode terbaru, dengan tombol "Tampilkan N lagi" / "Ringkas" supaya halaman tidak panjang. Jika periode yang dipilih lebih lama dari 7 baris, tabel otomatis terbuka. Berlaku di Android dan OpenWrt.
+
 ## [0.30.0] - 2026-12-17
 
 ### Ditambahkan

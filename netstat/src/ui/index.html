@@ -187,6 +187,9 @@ details.panel[open]>summary::after{content:"\2212"}
 /* ---------- bisa diklik ---------- */
 .chev{display:inline-block;margin-left:8px;color:var(--neon-c);font-weight:400}
 .more{font:700 13px/1 var(--ui);color:var(--neon-c);padding:8px 0 2px;min-height:32px}
+.tblmore{display:block;width:100%;margin-top:10px;min-height:42px;padding:10px;font:700 13px/1 var(--ui);color:var(--neon-c);background:var(--panel2);text-align:center}
+.tblmore::after{content:" \2304"}.tblmore[aria-expanded=true]::after{content:" \2303"}
+.tblmore[hidden]{display:none}
 .more::after{content:" \203A"}
 .hero-more{margin-top:6px}
 .insights{display:grid;gap:12px}
@@ -590,6 +593,7 @@ en:{
   dClose:"Close",dBack:"Back",
   dTotal:"Total",dUpDown:"Upload / download",dShare:"Share of period",dRank:"Rank in period",dTop8:"top {0}",dTrend:"Trend across periods",dBest:"Biggest period",dAvgP:"Average (periods with data)",
   dTop8note:"Top lists only keep the 8 biggest entries per period, so periods where this isn't in the top 8 show as empty.",
+  rowsMore:"Show {0} more",rowsLess:"Show less",
   cUsage:"Total usage",cCompare:"Compared with other clients",cToday:"Today",cWeek:"This week",cMonth:"This month",cAll:"All time",
   cColThis:"This client",cColAll:"All clients",cColShare:"Share",cColRank:"Rank",cColClient:"Client",cColUse:"Usage",cColDiff:"vs this",
   cAvgOthers:"Average of other clients",cRatio:"This client vs average",cNote:"Estimates from connections through Mihomo. Each period keeps only its top 8 clients, so \"All time\" and ranks can be lower than reality.",cNone:"No client data for this period.",cThis:"this client",cColThisA:"This app",cColAllA:"All apps",cColClientA:"App",cCompareA:"Compared with other apps",cAvgOthersA:"Average of other apps",cRatioA:"This app vs average",cNoneA:"No app data for this period.",cNoteA:"Estimates from connections seen on the device. Each period keeps only its top 8 apps, so \"All time\" and ranks can be lower than reality.",
@@ -656,6 +660,7 @@ id:{
   dClose:"Tutup",dBack:"Kembali",
   dTotal:"Total",dUpDown:"Unggah / unduh",dShare:"Porsi periode",dRank:"Peringkat di periode",dTop8:"top {0}",dTrend:"Tren antar periode",dBest:"Periode terbesar",dAvgP:"Rata-rata (periode yang ada data)",
   dTop8note:"Daftar teratas hanya menyimpan 8 entri terbesar per periode, jadi periode di mana ini tidak masuk top 8 tampil kosong.",
+  rowsMore:"Tampilkan {0} lagi",rowsLess:"Ringkas",
   cUsage:"Total pemakaian",cCompare:"Dibanding klien lain",cToday:"Hari ini",cWeek:"Minggu ini",cMonth:"Bulan ini",cAll:"Keseluruhan",
   cColThis:"Klien ini",cColAll:"Semua klien",cColShare:"Porsi",cColRank:"Peringkat",cColClient:"Klien",cColUse:"Pemakaian",cColDiff:"vs ini",
   cAvgOthers:"Rata-rata klien lain",cRatio:"Klien ini vs rata-rata",cNote:"Perkiraan dari koneksi lewat Mihomo. Tiap periode hanya menyimpan 8 klien teratas, jadi \"Keseluruhan\" dan peringkat bisa lebih rendah dari aslinya.",cNone:"Belum ada data klien untuk periode ini.",cThis:"klien ini",cColThisA:"App ini",cColAllA:"Semua app",cColClientA:"App",cCompareA:"Dibanding app lain",cAvgOthersA:"Rata-rata app lain",cRatioA:"App ini vs rata-rata",cNoneA:"Belum ada data app untuk periode ini.",cNoteA:"Perkiraan dari koneksi yang terlihat di perangkat. Tiap periode hanya menyimpan 8 app teratas, jadi \"Keseluruhan\" dan peringkat bisa lebih rendah dari aslinya.",
@@ -879,11 +884,16 @@ function labelFor(e,i,n){
   return dtf(e.key,{month:"short"})}
 
 /* ---------- tabel ---------- */
+const TBL_N=7;let tblAll=null;
 function drawTable(series,iSel){
-  const rows=series.map((e,i)=>({e,i})).reverse().map(({e,i})=>{
+  const all=series.map((e,i)=>({e,i})).reverse(),hidden=Math.max(0,all.length-TBL_N);
+  const need=iSel>=0&&iSel<series.length-TBL_N,open=tblAll===null?need:tblAll,vis=open?all:all.slice(0,TBL_N);
+  const rows=vis.map(({e,i})=>{
     const pr=PAIR(e.nets);
     return '<tr tabindex="0" data-open="sel" data-g="'+gran+'" data-key="'+esc(e.key)+'"'+(i===iSel?' aria-current="true"':'')+'><td>'+esc(labelG(gran,e))+'</td><td>'+fmt(pr[0])+'</td><td>'+fmt(pr[1])+'</td><td>'+fmt(pr[0]+pr[1])+'</td><td>'+nf(pr[2],0)+'</td></tr>'}).join("");
-  $("#tableBox").innerHTML='<table><caption style="position:absolute;left:-9999px">'+esc(t("title"+GK[gran]))+'</caption><thead><tr><th>'+t("colPeriod")+'</th><th>'+esc(SEGN()[0])+'</th><th>'+esc(SEGN()[1])+'</th><th>'+t("colTotal")+'</th><th>'+t("colConns")+'</th></tr></thead><tbody>'+rows+'</tbody></table>'}
+  const more=hidden>0?'<button type="button" class="tblmore" id="tblMore" aria-expanded="'+open+'"'+'>'+esc(open?t("rowsLess"):t("rowsMore",hidden))+'</button>':"";
+  $("#tableBox").innerHTML='<table><caption style="position:absolute;left:-9999px">'+esc(t("title"+GK[gran]))+'</caption><thead><tr><th>'+t("colPeriod")+'</th><th>'+esc(SEGN()[0])+'</th><th>'+esc(SEGN()[1])+'</th><th>'+t("colTotal")+'</th><th>'+t("colConns")+'</th></tr></thead><tbody>'+rows+'</tbody></table>'+more}
+$("#tableBox").addEventListener("click",ev=>{const b=ev.target.closest("#tblMore");if(b){tblAll=b.getAttribute("aria-expanded")!=="true";if(S)render()}});
 
 /* ---------- daftar teratas ---------- */
 function barHtml(w,d,mx){ return '<div class="bar" aria-hidden="true"><span style="width:'+(w/mx*100)+'%;background:var(--wifi)"></span><span style="width:'+(d/mx*100)+'%;background:var(--data)"></span></div>'}
@@ -1240,7 +1250,7 @@ $("#impBtn").onclick=async()=>{
 };
 
 /* ---------- interaksi ---------- */
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{gran=b.dataset.g;sel=null;if(S)render()}));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{gran=b.dataset.g;sel=null;tblAll=null;if(S)render()}));
 $("#vChart").onclick=()=>setView("chart");$("#vTable").onclick=()=>setView("table");
 function setView(v){view=v;LS.set("hs.view",v);$("#chartBox").hidden=v!=="chart";$("#tableBox").hidden=v!=="table";
   $("#vChart").setAttribute("aria-pressed",v==="chart");$("#vTable").setAttribute("aria-pressed",v==="table");if(S)render()}

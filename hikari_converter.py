@@ -3397,7 +3397,8 @@ def _ruleset_files():
 
 def _print_convert_result(res):
     arrow = _t("mr.arrow_a") if res["direction"] == "mrs->text" else _t("mr.arrow_b")
-    ok(f"{arrow}  |  behavior: {C.BOLD}{res['behavior']}{C.RESET}  |  {_t('mr.entries', n=f"{res['entries']:,}")}")
+    entries = _t('mr.entries', n=f"{res['entries']:,}")
+    ok(f"{arrow}  |  behavior: {C.BOLD}{res['behavior']}{C.RESET}  |  {entries}")
     print(f"  {C.DIM}{res['dst']}  ({_human_size(os.path.getsize(res['dst']))}){C.RESET}")
     for w in res["warnings"][:6]:
         warn(w)
@@ -3450,7 +3451,8 @@ def _convert_all_mrs(mrs):
         dst = os.path.join(RULES_OUT_DIR, os.path.splitext(os.path.basename(p))[0] + ".yaml")
         try:
             res = mrs.convert_file(p, dst)
-            ok(f"{os.path.basename(p):<20} {_t('mr.row', n=f"{res['entries']:,}", b=res['behavior'])}")
+            row = _t('mr.row', n=f"{res['entries']:,}", b=res['behavior'])
+            ok(f"{os.path.basename(p):<20} {row}")
         except mrs.ZstdUnavailable as e:
             err(str(e)); return
         except (mrs.MrsError, OSError, ValueError) as e:
