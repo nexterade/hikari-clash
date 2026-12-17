@@ -1,7 +1,14 @@
 # Changelog
 
 Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); aturan bump ada di [CLAUDE.md](CLAUDE.md).
+Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
+
+## [0.32.1] - 2026-12-17
+
+### Changed
+- **Changelog language:** `CHANGELOG.md` entries are now written in English, starting with this one. Older entries (up to 0.32.0) stay in Indonesian. Section headings are `Added` / `Changed` / `Fixed` / `Removed`; the version test accepts both the English and the old Indonesian headings.
+- `CLAUDE.md` documents the new changelog rule. Documentation and CLI messages remain Indonesian, with English available through the CLI language switch.
 
 ## [0.32.0] - 2026-12-17
 

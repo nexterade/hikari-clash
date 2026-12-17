@@ -33,3 +33,7 @@ Semua teks ada di `i18n.py` (`MESSAGES["id"]` dan `MESSAGES["en"]`). Pakai `t("k
 ## Dokumen English
 
 Versi English ada di `docs/en/` (nama file sama dengan versi Indonesia). Tiap file memuat tautan ke versi Indonesia dan sebaliknya. Saat mengubah `docs/usage.md`, `docs/openwrt.md`, atau `docs/faq.md`, ubah juga versi `docs/en/`-nya.
+
+## Changelog
+
+`CHANGELOG.md` ditulis dalam bahasa Inggris mulai 0.32.1 (entri lama tetap Indonesia). Aturannya ada di `CLAUDE.md`.

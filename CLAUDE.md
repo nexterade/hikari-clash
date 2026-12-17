@@ -34,8 +34,9 @@ Aturan pilih level:
 1. Tentukan level bump dari tabel di atas.
 2. Ubah **`VERSION`** (satu baris, tanpa awalan `v`).
 3. Tambahkan entri baru **di paling atas** `CHANGELOG.md` (di bawah judul), format
-   `## [X.Y.Z] - YYYY-MM-DD`, dengan subjudul `### Ditambahkan` / `### Diubah` / `### Diperbaiki` / `### Dihapus`
-   (hanya yang dipakai). Tulis dari sudut pandang pengguna, bukan daftar file.
+   `## [X.Y.Z] - YYYY-MM-DD`, dengan subjudul `### Added` / `### Changed` / `### Fixed` / `### Removed`
+   (hanya yang dipakai; boleh `### Notes` untuk catatan). **Entri changelog ditulis dalam bahasa Inggris** mulai 0.32.1,
+   dari sudut pandang pengguna, bukan daftar file. Entri lama (sampai 0.32.0) tetap Indonesia dan tidak diterjemahkan ulang.
 4. Perbarui dokumen yang tersentuh (`README.md`, `docs/*.md`, `docs/structure.md` bila ada file baru).
 5. Jalankan tes: `python3 -m unittest discover -s tests`. `tests/test_version.py` gagal bila `VERSION`
    bukan SemVer valid atau tidak sama dengan entri teratas `CHANGELOG.md`.
@@ -45,5 +46,5 @@ Aturan pilih level:
 ## Lain-lain
 
 - Jalankan semua tes sebelum menyerahkan hasil; jangan menyerahkan kode yang tesnya merah.
-- Bahasa dokumentasi dan pesan UI: Indonesia, ringkas.
+- Bahasa dokumentasi dan pesan UI: Indonesia, ringkas (UI CLI juga punya English lewat `i18n.py`). **Pengecualian: `CHANGELOG.md` ditulis dalam bahasa Inggris** mulai 0.32.1.
 - Jangan menaruh `__pycache__/`, `hasil/`, atau `template/template.yaml` ke dalam zip.

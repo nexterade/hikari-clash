@@ -38,7 +38,7 @@ class Versioning(unittest.TestCase):
         body = text[top.end():].split("\n## [", 1)[0]
         if top.group(1) != "0.4.0":                      # 0.4.0 = versi dasar tanpa catatan rinci
             self.assertRegex(text[top.start():top.end() + 14], r"\] - \d{4}-\d{2}-\d{2}")
-            self.assertRegex(body, r"### (Ditambahkan|Diubah|Diperbaiki|Dihapus)")
+            self.assertRegex(body, r"### (Added|Changed|Fixed|Removed|Ditambahkan|Diubah|Diperbaiki|Dihapus)")
 
     def test_rule_file_is_present_and_names_the_sources_of_truth(self):
         rule = read("CLAUDE.md")
