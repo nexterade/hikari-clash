@@ -140,7 +140,7 @@ chmod +x "$PREFIX/bin/hikari-clash"
 hikari-clash
 ```
 
-Untuk membuka lagi, ketik `hikari-clash` dari folder mana saja. Update: `git pull` di folder project.
+> Untuk membuka lagi, ketik `hikari-clash` dari folder mana saja. Update: `git pull` di folder project.
 
 **Linux / OpenWrt / PC:**
 
@@ -178,7 +178,7 @@ hikari-clash/
 └── hasil/                       # (otomatis) hasil generate
 ```
 
-Pohon lengkap beserta penjelasan tiap file ada di [docs/structure.md](docs/structure.md).
+Penjelasan tiap file ada di [docs/structure.md](docs/structure.md).
 
 ---
 
@@ -223,12 +223,12 @@ Collector statistik trafik Mihomo yang **berdiri sendiri** (folder [`netstat/`](
 
 ```bash
 cd netstat
-sh install.sh                                    # Android root (Box for Root)
-vi /data/adb/hikari-stats/stats.conf             # SECRET = secret controller (default template Hikari: hikari)
+sh install.sh
+vi /data/adb/hikari-stats/stats.conf
 sh /data/adb/hikari-stats/stats-ctl.sh restart
 ```
 
-Lalu buka `http://127.0.0.1:9099/` di browser HP. Konfigurasi, cara kerja klasifikasi WiFi/Data, API, backup, dan keamanan: [docs/netstat.md](docs/netstat.md).
+> Lalu buka `http://127.0.0.1:9099/` di browser HP. Konfigurasi, cara kerja klasifikasi WiFi/Data, API, backup, dan keamanan: [docs/netstat.md](docs/netstat.md).
 
 ---
 
