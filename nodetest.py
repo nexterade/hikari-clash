@@ -158,6 +158,38 @@ def run_batch(nodes, timeout=5.0, workers=16, do_tls=True, progress=None):
     return results
 
 
+MIHOMO_TEST_URL = "http://www.gstatic.com/generate_204"
+
+
+def run_mihomo_batch(core, nodes, delays, timeout=5.0, dns_servers=None, progress=None, url=MIHOMO_TEST_URL):
+    """Real proxy test (URL-test through every node). delays = sub2yaml.mihomo_delays. Failures are retried once
+    with low concurrency so a busy phone does not produce false negatives. Results match run_batch's shape."""
+    proxies = {i: {k: v for k, v in n.items() if not str(k).startswith("_")} for i, n in enumerate(nodes)}
+    done = [0]
+
+    def tick(_ok):
+        done[0] += 1
+        if progress:
+            progress(done[0], len(nodes))
+
+    ms_timeout = int(timeout * 1000)
+    ok, fails, rejected = delays(core, proxies, url, ms_timeout, 16, tick=tick, dns_servers=dns_servers)
+    if fails:
+        again, _, _ = delays(core, {i: proxies[i] for i in fails}, url, ms_timeout, 4, dns_servers=dns_servers)
+        ok = {**ok, **again}
+    results = []
+    for i, n in enumerate(nodes):
+        res = {"name": str(n.get("name", "?")), "ok": i in ok, "tcp_ms": ok.get(i), "tls_ms": None}
+        if i in ok:
+            res["status"] = "OK"
+        elif i in rejected:                       # unsupported by this core: leave the node untouched
+            res["status"] = f"dilewati (ditolak core: {str(rejected[i])[:60]})"
+        else:
+            res["status"] = f"URL-test: {str(fails.get(i, ('', 'gagal'))[1])[:60]}"
+        results.append(res)
+    return results
+
+
 def summarize(results):
     ok = [r for r in results if r["ok"]]
     skipped = [r for r in results if r["status"].startswith("dilewati")]

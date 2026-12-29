@@ -175,13 +175,13 @@ Field **Phantom** menguji kandidat **domain bug** untuk klien PhantomNG (patch P
 
 ## Profil bug per operator dan rekomendasi
 
-Tiap kali Uji Bug dijalankan, kamu ditanya **operator** (Enter = operator terakhir). Hasilnya dicatat di `hasil/bugprofile/<operator>.json` (JSON beraturan, boleh diedit atau dihapus):
+Every Uji Bug run asks for the **operator** (Enter = last one). `hasil/bugprofile/<operator>.json` lists only the values that passed, fastest first (`sni`, `host`, `address`, `ip_edge`, ...), and can be edited or deleted. Per-variant statistics are kept in `<operator>.stats.json`.
 
-- **Yang disimpan:** hanya varian yang pernah lolos, berikut jumlah uji, jumlah lolos, waktu lolos terakhir, status terakhir, dan latensi. Varian yang selalu gagal tidak disimpan, jadi file tidak membengkak.
-- **Dipakai ulang sebagai kandidat:** saat memilih kandidat (SNI, Host, Address, … atau bug/IP edge di mode Lazy) muncul tawaran "Ikutkan sebagai kandidat?" berisi bug yang status terakhirnya lolos di operator itu, tercepat dulu. Enter = ikutkan, `n` = lewati.
-- **Dulu lolos, sekarang gagal:** varian yang status terakhirnya lolos tapi kali ini gagal ditandai di layar dan di `report.md`. Kalau config asli ikut gagal, ada catatan bahwa penyebabnya bisa server atau jaringan, bukan bug-nya.
-- **Rekomendasi:** satu varian per node. Urutan: yang paling stabil di riwayat (rasio lolos/uji tertinggi), lalu paling cepat; varian tanpa riwayat dihitung belum stabil. Ada di layar, di `report.md`, dan di `bug-best.yaml`. Di menu "Pakai varian yang lolos", **[R]** memakai rekomendasi saja dan mengganti node asli.
-- Profil terpisah per operator karena bug yang jalan di XL belum tentu jalan di Telkomsel.
+- **What is kept:** only values that passed. A value that is tested again and fails is dropped; untested values stay.
+- **Reused as candidates:** when picking candidates you are offered the passed values for that field (Enter = include, `n` = skip).
+- **Regressions:** a variant that passed before and fails now is flagged on screen and in `report.md`.
+- **Recommendation:** one variant per node, most stable first, then fastest (screen, `report.md`, `bug-best.yaml`; **[R]** uses them).
+- History is separate per operator, because a bug that works on XL may not work on Telkomsel.
 
 ## Timeout dan DNS operator
 

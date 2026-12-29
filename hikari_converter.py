@@ -3806,6 +3806,9 @@ CATCHER_PORT = 7893                                     # httpcatch.py: proxy pe
 CATCHER_HTTP_PORTS = (80, 8080, 8880, 2052, 2082, 2086, 2095)
 CATCHER_PROXY = "🪤 Catcher"
 CATCHER_GROUP = "🪤 HTTP Catcher"
+# The catcher's own outbound connections must bypass the catcher, otherwise they loop back into it.
+# Android reports Termux by package name; root shells and OpenWrt report the python binary.
+CATCHER_BYPASS = ("PROCESS-NAME,com.termux,DIRECT", "PROCESS-NAME-REGEX,^python[0-9.]*$,DIRECT")
 
 
 def add_catcher(cfg, host="127.0.0.1", port=CATCHER_PORT, enabled=True):
@@ -3820,13 +3823,14 @@ def add_catcher(cfg, host="127.0.0.1", port=CATCHER_PORT, enabled=True):
     groups.append({"name": CATCHER_GROUP, "type": "select",
                    "proxies": [CATCHER_PROXY, "DIRECT"] if enabled else ["DIRECT", CATCHER_PROXY]})
     rules = cfg.setdefault("rules", [])
-    rules[:] = [r for r in rules if CATCHER_GROUP not in str(r)]
+    rules[:] = [r for r in rules if CATCHER_GROUP not in str(r) and r not in CATCHER_BYPASS]
     idx = 0
     for i, r in enumerate(rules):
         if str(r).startswith(("GEOIP,", "DST-PORT,53", "DST-PORT,853")):
             idx = i + 1
-    for j, pt in enumerate(CATCHER_HTTP_PORTS):
-        rules.insert(idx + j, f"DST-PORT,{pt},{CATCHER_GROUP}")
+    new = list(CATCHER_BYPASS) + [f"DST-PORT,{pt},{CATCHER_GROUP}" for pt in CATCHER_HTTP_PORTS]
+    rules[idx:idx] = new
+    cfg["find-process-mode"] = "strict"          # needed for the PROCESS-NAME rules above
     return [_t("sg.n_catcher", ports=', '.join(map(str, CATCHER_HTTP_PORTS)), host=host, port=port)]
 
 
@@ -4043,6 +4047,9 @@ def _catcher_start(hc, stamp):
 
     def show(e, phase):
         if phase == "done":
+            if e.get("loop"):
+                warn(_t("si.loop", target=f"{e['host']}:{e['port']}"))
+                return
             print(f"  {C.MAGENTA}⇢{C.RESET} {hc.fmt_event(e)}")
 
     try:
@@ -4309,6 +4316,40 @@ def _clean_list(title, items, color, limit=12):
         print(f"    {C.DIM}{_t('gen.more', n=len(items) - limit)}{C.RESET}")
 
 
+def _clean_pick_core():
+    """Return (core, dns_servers). core None = TCP/TLS fallback; core False = cancelled."""
+    s2y = _import_tool("sub2yaml")
+    core = s2y.find_core() if s2y else None
+    if not core and s2y and ask_yn(f"{C.YELLOW}{_t('cl.core_dl_q')}{C.RESET} ", default=True):
+        core = s2y.download_core()
+    if not core:
+        warn(_t("cl.no_core"))
+        return (None, None) if ask_yn(f"{C.YELLOW}{_t('cl.tcp_q')}{C.RESET} ") else (False, None)
+    found = detect_system_dns()
+    dns = found[0][1] if found else ["1.1.1.1", "8.8.8.8"]
+    print(f"  {C.DIM}{_t('cl.core', core=core, dns=', '.join(dns))}{C.RESET}")
+    return core, dns
+
+
+def _clean_pick_expired(dead):
+    """List accounts where every variant failed; return the keys the user chose to remove (Enter = none)."""
+    print(f"\n  {C.RED}{_t('cl.exp_title', n=len(dead))}{C.RESET}")
+    for i, g in enumerate(dead, 1):
+        print(f"  {C.CYAN}[{i}]{C.RESET} {truncate(g['label'], 30):<30} {C.DIM}"
+              f"{_t('cl.exp_row', n=len(g['names']), why=truncate(g['status'], 40))}{C.RESET}")
+    print(f"  {C.DIM}{_t('cl.exp_note')}{C.RESET}")
+    while True:
+        raw = ask(f"{C.YELLOW}{_t('cl.exp_q')}{C.RESET} ").strip().lower()
+        if raw in ("", "0"):
+            return []
+        if raw in ("a", "all"):
+            return [g["key"] for g in dead]
+        parts = [p for p in re.split(r"[\s,]+", raw) if p]
+        if all(p.isdigit() and 1 <= int(p) <= len(dead) for p in parts):
+            return [dead[int(p) - 1]["key"] for p in parts]
+        err(_t("common.invalid_choice"))
+
+
 def _clean_run(nt, nc):
     picked = _clean_pick_dir()
     if not picked:
@@ -4317,7 +4358,7 @@ def _clean_run(nt, nc):
     label = OPERATORS.get(operator, operator)
     print(f"\n  {C.YELLOW}{_t('cl.warn1')}{C.RESET} "
           f"{C.DIM}{_t('cl.warn2', label=label)}{C.RESET}")
-    if not ask_yn(f"{C.YELLOW}{_t('cl.sim_q', label=label)}{C.RESET} "):
+    if not ask_yn(f"{C.YELLOW}{_t('cl.sim_q', label=label)}{C.RESET} ", default=True):
         warn(_t("cl.cancelled_net")); return
     entries = []
     for fname in (nc.ACTIVE_FILE, nc.TRIAL_FILE, nc.DEAD_FILE):
@@ -4326,6 +4367,9 @@ def _clean_run(nt, nc):
         warn(_t("nd.none")); return
     counts = {f: sum(1 for e in entries if e["src"] == f) for f in (nc.ACTIVE_FILE, nc.TRIAL_FILE, nc.DEAD_FILE)}
     print(f"  {C.DIM}{_t('cl.counts', label=label, a=counts['active.yaml'], t=counts['trial.yaml'], q=counts['dead.yaml'])}{C.RESET}")
+    core, dns = _clean_pick_core()
+    if core is False:
+        return
     raw = ask(f"{C.YELLOW}{_t('nd.timeout_prompt')}{C.RESET} ").strip()
     timeout = float(raw) if raw.replace(".", "", 1).isdigit() and float(raw) > 0 else 5.0
     raw = ask(f"{C.YELLOW}{_t('cl.thr_prompt', d=nc.DEFAULT_THRESHOLD)}{C.RESET} ").strip()
@@ -4335,10 +4379,31 @@ def _clean_run(nt, nc):
     spath = nc.state_path(BASE_DIR, operator)
     state = nc.load_state(spath)
     unique = len(nc.dedupe(entries)[0])
-    print(f"\n  {C.DIM}{_t('cl.testing_u', n=unique)}{C.RESET}")
-    plan = nc.run_plan(entries, lambda nodes: nt.run_batch(nodes, timeout=timeout, progress=_progress), state,
-                       threshold=threshold, keep_top=keep_top)
+    print(f"\n  {C.DIM}{_t('cl.testing_m' if core else 'cl.testing_u', n=unique)}{C.RESET}")
+    results = []
+
+    def test(nodes):
+        if core:
+            results.extend(nt.run_mihomo_batch(core, nodes, _import_tool("sub2yaml").mihomo_delays,
+                                               timeout=timeout, dns_servers=dns, progress=_progress))
+        else:
+            results.extend(nt.run_batch(nodes, timeout=timeout, progress=_progress))
+        return results
+
+    try:
+        plan = nc.run_plan(entries, test, state, threshold=threshold, keep_top=keep_top)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+        err(_t("cl.core_fail", e=e)); return
     print()
+    if not plan["ok"] and any(not nc.is_skipped(r) for r in results):
+        warn(_t("cl.all_fail"))
+        if not ask_yn(f"{C.YELLOW}{_t('cl.all_fail_q')}{C.RESET} "):
+            warn(_t("cl.not_applied")); return
+    dead = nc.find_dead_accounts(entries, results) if core else []
+    if dead:
+        picked_accounts = _clean_pick_expired(dead)
+        if picked_accounts:
+            ok(_t("cl.exp_done", n=nc.remove_accounts(plan, picked_accounts)))
     _clean_list(_t("cl.dups", n=len(plan['duplicates'])), plan["duplicates"], C.YELLOW)
     _clean_list(_t("cl.quar", n=len(plan['quarantine']), t=threshold), plan["quarantine"], C.RED)
     _clean_list(_t("cl.trim", k=keep_top, n=len(plan['trimmed'])), plan["trimmed"], C.YELLOW)
@@ -4346,7 +4411,8 @@ def _clean_run(nt, nc):
     _clean_list(_t("cl.pending", t=threshold, n=len(plan['pending'])), plan["pending"], C.YELLOW)
     print(f"\n  {C.GREEN}{_t('nd.pass', n=plan['ok'])}{C.RESET} · {_t('cl.waiting', n=len(plan['pending']))} · {_t('cl.udp', n=len(plan['unknown']))}")
     print(f"  {C.DIM}{_t('cl.gap', m=nc.MIN_GAP // 60)}{C.RESET}")
-    changed = bool(plan["duplicates"] or plan["quarantine"] or plan["trimmed"] or plan["restore"])
+    changed = bool(plan["duplicates"] or plan["quarantine"] or plan["trimmed"] or plan["restore"]
+                   or plan.get("expired"))
     if changed:
         if not ask_yn(f"\n{C.YELLOW}{_t('cl.apply_q')}{C.RESET} ", default=True):
             warn(_t("cl.not_applied")); return
@@ -4357,6 +4423,9 @@ def _clean_run(nt, nc):
         nc.save_state(spath, plan["state"])
     except OSError as e:
         warn(_t("cl.state_fail", e=e))
+    if plat == "box" and not is_openwrt():
+        if ask_yn(f"\n{C.YELLOW}{_t('cl.root_q')}{C.RESET} ", default=True):
+            box_install_flow(os.path.join(BASE_DIR, PLATFORMS["box"]["out"]), operator)
 
 
 def _clean_purge(nc):

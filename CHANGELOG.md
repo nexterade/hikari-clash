@@ -4,6 +4,21 @@ Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); atu
 Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.34.0] - 2026-12-29
+
+### Added
+- **Node Cleanup detects likely expired accounts:** when every variant of an account fails, you can remove the account together with all its variants (moved to `dead.yaml`, not permanently deleted). The default removes nothing.
+- **Node Cleanup offers to install to Box** (root) after the test (Y/n).
+
+### Changed
+- **Node Cleanup tests with a real Mihomo URL-test** instead of DNS/TCP/TLS only, which could pass an expired account. Failures are retried once. Without a core the old test is available on request.
+- The "Are you on this SIM/network?" question now defaults to yes.
+- **Bug history (`hasil/bugprofile/<operator>.json`)** now lists only the values that passed (SNI, host, address, edge IP, ...). Test statistics moved to `<operator>.stats.json`. An old file is converted on the next save and kept as `.bak`.
+
+### Fixed
+- **Inspector with the path catcher produced thousands of connections:** the catcher's own traffic was sent back to the catcher. Generated sniffer configs now exclude Termux and Python; **regenerate and reinstall your sniffer config.** The catcher also refuses runaway connections and reports the loop.
+- **`ValueError: filedescriptor out of range in select()`** in the path catcher.
+
 ## [0.33.0] - 2026-12-17
 
 ### Added

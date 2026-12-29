@@ -121,6 +121,12 @@ class Logic(unittest.TestCase):
 class Flow(unittest.TestCase):
     def setUp(self):
         self._saved = (h.BASE_DIR, h.SETTINGS_PATH, nt.run_batch)
+        core, install = h._clean_pick_core, h.box_install_flow
+        h._clean_pick_core = lambda: (None, None)          # TCP/TLS fallback: no core needed
+        self.installs = []
+        h.box_install_flow = lambda *a, **k: self.installs.append(a)
+        self.addCleanup(setattr, h, "_clean_pick_core", core)
+        self.addCleanup(setattr, h, "box_install_flow", install)
         self._tmp = tempfile.TemporaryDirectory()
         h.BASE_DIR = os.path.join(self._tmp.name, "hasil")
         h.SETTINGS_PATH = os.path.join(self._tmp.name, "settings.json")
@@ -163,12 +169,13 @@ class Flow(unittest.TestCase):
 
     def test_clean_flow_dedupes_and_quarantines(self):
         d = self.make()
-        out = self.run_flow(lambda: h._clean_run(nt, nc), ["b", "1", "y", "", "1", "", ""])    # threshold 1
+        out = self.run_flow(lambda: h._clean_run(nt, nc), ["b", "1", "", "", "1", "", "", ""])    # threshold 1
         self.assertEqual(sorted(n["server"] for n in h.load_provider_nodes(d + "/active.yaml")), ["good.example", "good2.example"])
         self.assertEqual([n["server"] for n in h.load_provider_nodes(d + "/dead.yaml")], ["dead.example"])
         self.assertTrue(os.path.isfile(d + "/active.yaml.bak"))
         self.assertIn("Duplikat dibuang (1)", out)
         self.assertIn("Masuk karantina (1)", out)
+        self.assertEqual(len(self.installs), 1)                 # Enter on every Y/n prompt installs
         self.assertTrue(os.path.isfile(nc.state_path(h.BASE_DIR, "xl")))
 
     def test_decline_changes_nothing(self):
@@ -187,13 +194,13 @@ class Flow(unittest.TestCase):
 
     def test_default_threshold_keeps_failing_node_for_now(self):
         d = self.make()
-        self.run_flow(lambda: h._clean_run(nt, nc), ["b", "1", "y", "", "", "", ""])           # threshold 3
+        self.run_flow(lambda: h._clean_run(nt, nc), ["b", "1", "y", "", "", "", "", "n"])           # threshold 3
         self.assertEqual(len(h.load_provider_nodes(d + "/active.yaml")), 3)                    # hanya duplikat yang hilang
         self.assertTrue(os.path.isfile(nc.state_path(h.BASE_DIR, "xl")))                       # kegagalan ke-1 tercatat
 
     def test_purge_empties_dead(self):
         d = self.make()
-        self.run_flow(lambda: h._clean_run(nt, nc), ["b", "1", "y", "", "1", "", ""])
+        self.run_flow(lambda: h._clean_run(nt, nc), ["b", "1", "", "", "1", "", "", ""])
         self.run_flow(lambda: h._clean_purge(nc), ["b", "1", "y"])
         self.assertEqual(h.load_provider_nodes(d + "/dead.yaml"), [])
         self.assertTrue(os.path.isfile(d + "/dead.yaml.bak"))
@@ -201,6 +208,43 @@ class Flow(unittest.TestCase):
     def test_menu_entry_exists(self):
         out = self.run_flow(lambda: h.feature_misc_menu(), ["0"])
         self.assertIn("Bersih-bersih Node", out)
+
+
+class ExpiredAccounts(unittest.TestCase):
+    def entries(self):
+        node = lambda name, uuid, server, src="active.yaml": {
+            "src": src, "node": {"name": name, "type": "vless", "server": server, "port": 443, "uuid": uuid}}
+        return [node("magadir", "a", "s1"), node("magadir [sni]", "a", "s2"),
+                node("rizal", "b", "s3"), node("rizal [sni]", "b", "s4"), node("magadir old", "a", "s5", "dead.yaml")]
+
+    def test_only_accounts_with_no_passing_variant(self):
+        dead = nc.find_dead_accounts(self.entries(), [res(False), res(False), res(True), res(False), res(False)])
+        self.assertEqual([(d["label"], len(d["names"])) for d in dead], [("magadir", 3)])
+
+    def test_remove_moves_all_variants_and_later_pass_restores(self):
+        entries, results = self.entries(), [res(False), res(False), res(True), res(False), res(False)]
+        plan = nc.plan_clean(entries, results, {"nodes": {}}, now=1000)
+        dead = nc.find_dead_accounts(entries, results)
+        self.assertEqual(nc.remove_accounts(plan, [dead[0]["key"]]), 2)
+        self.assertEqual([n["server"] for n in plan["files"]["active.yaml"]], ["s3", "s4"])
+        self.assertEqual(sorted(n["server"] for n in plan["files"]["dead.yaml"]), ["s1", "s2", "s5"])
+        again = [{"node": n, "src": f} for f, ns in plan["files"].items() for n in ns]
+        back = nc.plan_clean(again, [res(True)] * len(again), plan["state"], now=9999)
+        self.assertIn("s1", [n["server"] for n in back["files"]["active.yaml"]])
+
+    def test_mihomo_batch_retries_and_leaves_rejected_untouched(self):
+        calls = []
+
+        def delays(core, proxies, url, timeout_ms, workers, tick=None, dns_servers=None):
+            calls.append(sorted(proxies))
+            if len(calls) == 1:
+                return {0: 90}, {1: ("urltest", "timeout"), 2: ("urltest", "timeout")}, {3: "bad cipher"}
+            return {1: 200}, {2: ("urltest", "timeout")}, {}
+
+        out = nt.run_mihomo_batch("core", [{"name": str(i)} for i in range(4)], delays)
+        self.assertEqual(calls, [[0, 1, 2, 3], [1, 2]])
+        self.assertEqual([r["ok"] for r in out], [True, True, False, False])
+        self.assertTrue(nc.is_skipped(out[3]))
 
 
 class TemplateV21(unittest.TestCase):

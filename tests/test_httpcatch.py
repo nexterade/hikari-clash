@@ -282,6 +282,64 @@ class Aggregation(unittest.TestCase):
         self.assertEqual((good, bad), (["www.line.me/en", "xlsmart.co.id/id"], []))
 
 
+class LoopProtection(unittest.TestCase):
+    def test_own_traffic_bypasses_the_catcher(self):
+        import hikari_converter as h
+        cfg, _ = h.build_sniffer_config("box", catcher=("127.0.0.1", 7893))
+        rules = cfg["rules"]
+        first = next(i for i, r in enumerate(rules) if h.CATCHER_GROUP in r)
+        for rule in h.CATCHER_BYPASS:
+            self.assertLess(rules.index(rule), first)
+        h.add_catcher(cfg)
+        self.assertEqual(cfg["rules"].count(h.CATCHER_BYPASS[0]), 1)
+        self.assertEqual(cfg["find-process-mode"], "strict")
+
+    def test_runaway_connections_are_refused_and_reported_once(self):
+        srv = hc.CatchServer("127.0.0.1", 0)
+
+        class Sock:
+            sent = b""
+
+            def sendall(self, data):
+                self.sent += data
+
+        for _ in range(hc.MAX_PER_TARGET):
+            self.assertTrue(srv._enter(Sock(), "a.example", 80))
+        refused = Sock()
+        self.assertFalse(srv._enter(refused, "a.example", 80))
+        self.assertFalse(srv._enter(Sock(), "a.example", 80))
+        self.assertIn(b"508", refused.sent)
+        self.assertEqual(len([e for e in srv.log.events if e.get("loop")]), 1)
+        srv._leave(("a.example", 80))
+        self.assertTrue(srv._enter(Sock(), "a.example", 80))
+
+    @unittest.skipUnless(os.name == "posix", "needs raisable file descriptor limit")
+    def test_relay_works_above_fd_1024(self):
+        import fcntl
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if hard != resource.RLIM_INFINITY and hard < 2100:
+            self.skipTest("fd limit too low")
+        resource.setrlimit(resource.RLIMIT_NOFILE, (max(soft, 2100), hard))
+        self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE, (soft, hard))
+        a, c = socket.socketpair()
+        u, b = socket.socketpair()
+        high_c = socket.socket(fileno=fcntl.fcntl(c.fileno(), fcntl.F_DUPFD, 1500))
+        high_u = socket.socket(fileno=fcntl.fcntl(u.fileno(), fcntl.F_DUPFD, 1600))
+        c.close()
+        u.close()
+        srv = hc.CatchServer("127.0.0.1", 0)
+        srv.running = True
+        a.sendall(b"ping")
+        a.shutdown(socket.SHUT_WR)
+        b.sendall(b"pong")
+        b.shutdown(socket.SHUT_WR)
+        srv._relay(high_c, high_u, hc.Conn(srv.log, "s", "h", 80))
+        self.assertEqual((b.recv(10), a.recv(10)), (b"ping", b"pong"))
+        for s in (a, b, high_c, high_u):
+            s.close()
+
+
 class SnifferIntegration(unittest.TestCase):
     def test_add_catcher_places_rules_before_cdn_and_validates(self):
         import hikari_converter as h

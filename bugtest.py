@@ -1617,30 +1617,101 @@ def profile_path(base_dir, operator):
     return os.path.join(base_dir, PROFILE_DIR_NAME, f"{operator}.json")
 
 
-def load_profile(path, operator=""):
-    """Profil bug operator. File hilang / rusak -> profil kosong (tidak pernah raise)."""
-    empty = {"operator": operator, "diperbarui": "", "keterangan": PROFILE_NOTE, "entri": {}}
+# The history file the user reads holds only the values that passed (SNI, host, address, edge IP, ...).
+# Per-variant statistics (used for recommendations and regressions) live next to it in <operator>.stats.json.
+VALUE_GROUPS = ("sni", "host", "address", "ip_edge", "bug", "port", "path", "alpn", "fingerprint", "phantom")
+_FIELD_GROUP = {"server": "address", "fp": "fingerprint"}
+PROFILE_NOTE = ("Bug values that have passed on this operator (written by HIKARI /.CLASH), fastest first. "
+                "You may edit or delete entries.")
+
+
+def _stats_path(path):
+    return os.path.splitext(path)[0] + ".stats.json"
+
+
+def _read_json(path):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
-        return empty
-    if not isinstance(data, dict) or not isinstance(data.get("entri"), dict):
-        return empty
-    data["entri"] = {k: e for k, e in data["entri"].items() if isinstance(e, dict)}
-    data.setdefault("operator", operator)
-    return data
+        return None
+    return data if isinstance(data, dict) else None
 
 
-PROFILE_NOTE = ("Riwayat bug yang pernah lolos di operator ini (dibuat HIKARI /.CLASH). "
-                "Yang tidak pernah lolos tidak disimpan. Boleh diedit atau dihapus.")
+def _clean_entries(data):
+    entri = (data or {}).get("entri")
+    return {k: e for k, e in entri.items() if isinstance(e, dict)} if isinstance(entri, dict) else {}
+
+
+def _value_pairs(kind, nilai, lazy=None):
+    """One variant -> set of (group, value). Lazy bugs are filed under the role(s) they actually played."""
+    out = set()
+    if kind == "lazy":
+        lz = lazy or {}
+        bug, ip = str(nilai.get("bug") or ""), str(nilai.get("ip") or "")
+        if bug:
+            domain = bug.split("/", 1)[0]
+            roles = [group for group, key in (("sni", "sni"), ("host", "host"), ("address", "addr"))
+                     if str(lz.get(key) or "") == domain or str(lz.get(key) or "").startswith(domain + ".")]
+            out.update((group, bug) for group in (roles or ["bug"]))
+        if ip:
+            out.add(("ip_edge", ip))
+        return out
+    for field, val in nilai.items():
+        for x in (val if isinstance(val, list) else [val]):
+            if x not in (None, ""):
+                out.add((_FIELD_GROUP.get(field, field), str(x)))
+    return out
+
+
+def _values_from_entries(entri):
+    """Derive the value lists from per-variant statistics (old single-file format)."""
+    rows = []
+    for e in entri.values():
+        if e.get("status") != "lolos":
+            continue
+        detail = str(e.get("detail") or "")
+        lz = {}
+        for key, pat in (("addr", r"^\S+ (\S+):\d+ "), ("host", r" host=(\S+)"), ("sni", r" sni=(\S+)")):
+            m = re.search(pat, detail)
+            lz[key] = m.group(1) if m else ""
+        rows += [(e.get("ms") or 10 ** 9, g, x) for g, x in _value_pairs(e.get("kind"), e.get("nilai") or {}, lz)]
+    values = {}
+    for _ms_, group, x in sorted(rows):
+        if x not in values.setdefault(group, []):
+            values[group].append(x)
+    return values
+
+
+def load_profile(path, operator=""):
+    """Profil bug operator. File hilang / rusak -> profil kosong (tidak pernah raise)."""
+    empty = {"operator": operator, "diperbarui": "", "entri": {}}
+    data = _read_json(path)
+    if data is None:
+        return empty
+    empty["operator"] = data.get("operator") or operator
+    empty["diperbarui"] = data.get("updated") or data.get("diperbarui") or ""
+    if isinstance(data.get("entri"), dict):                 # old format: everything in one file
+        empty["entri"] = _clean_entries(data)
+        empty["values"] = _values_from_entries(empty["entri"])
+        return empty
+    empty["values"] = {g: [str(x) for x in data[g]] for g in VALUE_GROUPS if isinstance(data.get(g), list)}
+    empty["entri"] = _clean_entries(_read_json(_stats_path(path)))
+    return empty
 
 
 def save_profile(path, profile):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(profile, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    old = _read_json(path)
+    if old and "entri" in old:                              # keep the old format once before converting it
+        shutil.copyfile(path, path + ".bak")
+    values = profile["values"] if "values" in profile else _values_from_entries(profile.get("entri", {}))
+    view = {"operator": profile.get("operator", ""), "updated": profile.get("diperbarui", ""), "note": PROFILE_NOTE}
+    view.update({g: values[g] for g in VALUE_GROUPS if values.get(g)})
+    for target, data in ((_stats_path(path), {"entri": profile.get("entri", {})}), (path, view)):
+        with open(target, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
 
 
 def variant_key(v):
@@ -1681,6 +1752,23 @@ def profile_changes(profile, variants):
 def update_profile(profile, variants, when):
     """Perbarui riwayat in-place. Hanya varian yang pernah lolos yang disimpan (yang selalu gagal tidak menumpuk)."""
     entri = profile.setdefault("entri", {})
+    values = profile.get("values")
+    if values is None:
+        values = _values_from_entries(entri)
+    passed, tested = {}, set()
+    for v in variants:
+        if v["kind"] == "base":
+            continue
+        for pair in _value_pairs(v["kind"], _variant_values(v), v["fields"].get("lazy")):
+            tested.add(pair)
+            if v["ok"]:
+                passed[pair] = min(passed.get(pair, 10 ** 9), v["ms"] or 10 ** 9)
+    merged = {}
+    for _ms_, group, x in sorted((ms, g, x) for (g, x), ms in passed.items()):
+        merged.setdefault(group, []).append(x)
+    for group, items in values.items():                 # untested values stay; tested-and-failed ones are dropped
+        merged.setdefault(group, []).extend(x for x in items if (group, x) not in tested)
+    profile["values"] = {g: x for g, x in merged.items() if x}
     for v in variants:
         if v["kind"] == "base":
             continue
@@ -1707,21 +1795,16 @@ def update_profile(profile, variants, when):
 def profile_candidates(profile, field):
     """Token kandidat dari riwayat (hanya yang status terakhirnya lolos), tercepat dulu.
     field: 'bug' / 'ip' (mode Lazy) atau nama field Uji Bug (sni, host, server, port, path, alpn, fp, phantom)."""
-    rows = []
-    for e in (profile or {}).get("entri", {}).values():
-        if e.get("status") != "lolos":
-            continue
-        nilai = e.get("nilai") or {}
-        if field in ("bug", "ip"):
-            val = nilai.get(field) if e.get("kind") == "lazy" else None
-        else:
-            val = nilai.get(field) if e.get("kind") == field else None
-        vals = val if isinstance(val, list) else [val]
-        for x in vals:
-            if x not in (None, ""):
-                rows.append((e.get("ms") or 10 ** 9, str(x)))
-    rows.sort(key=lambda r: r[0])
-    return list(dict.fromkeys(x for _, x in rows))
+    values = (profile or {}).get("values")
+    if values is None:
+        values = _values_from_entries((profile or {}).get("entri", {}))
+    if field == "bug":
+        groups = ("sni", "host", "address", "bug")
+    elif field == "ip":
+        groups = ("ip_edge",)
+    else:
+        groups = (_FIELD_GROUP.get(field, field),)
+    return list(dict.fromkeys(x for g in groups for x in values.get(g, [])))
 
 
 def recommend(variants, profile=None):

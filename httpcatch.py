@@ -22,7 +22,7 @@ import argparse
 import collections
 import json
 import os
-import select
+import selectors
 import socket
 import sys
 import threading
@@ -33,6 +33,10 @@ HTTP_METHODS = (b"GET", b"POST", b"HEAD", b"PUT", b"DELETE", b"OPTIONS", b"PATCH
 MAX_HEAD = 65536
 IDLE_TIMEOUT = 120
 CONNECT_TIMEOUT = 10
+# Loop guard: if the core intercepts the catcher's own outbound traffic and routes it back here, every request
+# recurses forever. Real clients stay far below these numbers of simultaneous connections.
+MAX_PER_TARGET = 64
+MAX_ACTIVE = 256
 
 
 # ---------- parsing ----------
@@ -341,6 +345,9 @@ class CatchServer:
         self.sock = None
         self.thread = None
         self.running = False
+        self._active = collections.Counter()      # (host, port) -> in-flight upstream connections
+        self._active_lock = threading.Lock()
+        self._loop_reported = set()
 
     def start(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -382,9 +389,36 @@ class CatchServer:
     def _is_self(self, host, port):
         return int(port) == self.port and host in ("127.0.0.1", "localhost", "::1", "0.0.0.0", self.host)
 
+    def _enter(self, c, host, port):
+        """Reserve an upstream slot. False (and a 508 reply) when the connection count looks like a loop."""
+        key = (host, int(port))
+        with self._active_lock:
+            full = self._active[key] >= MAX_PER_TARGET or sum(self._active.values()) >= MAX_ACTIVE
+            if not full:
+                self._active[key] += 1
+                return True
+            report = key not in self._loop_reported
+            self._loop_reported.add(key)
+        if report:
+            ev = self.log.new(method="LOOP", host=host, port=int(port), loop=True,
+                              note="too many simultaneous connections; the catcher traffic is probably looping")
+            self.log.done(ev)
+        try:
+            c.sendall(b"HTTP/1.1 508 Loop Detected\r\nConnection: close\r\n\r\n")
+        except OSError:
+            pass
+        return False
+
+    def _leave(self, key):
+        with self._active_lock:
+            self._active[key] -= 1
+            if self._active[key] <= 0:
+                del self._active[key]
+
     def _serve(self, c, src):
         up = None
         conn = None
+        slot = None
         try:
             c.settimeout(IDLE_TIMEOUT)
             head, rest = _recv_head(c)
@@ -401,6 +435,9 @@ class CatchServer:
                 if self._is_self(host, port):
                     c.sendall(b"HTTP/1.1 508 Loop Detected\r\nConnection: close\r\n\r\n")
                     return
+                if not self._enter(c, host, port):
+                    return
+                slot = (host, int(port))
                 up = self._dial(c, host, port)
                 if up is None:
                     return
@@ -414,6 +451,9 @@ class CatchServer:
                 if self._is_self(host, port):
                     c.sendall(b"HTTP/1.1 508 Loop Detected\r\nConnection: close\r\n\r\n")
                     return
+                if not self._enter(c, host, port):
+                    return
+                slot = (host, int(port))
                 up = self._dial(c, host, port)
                 if up is None:
                     return
@@ -432,6 +472,8 @@ class CatchServer:
         except OSError:
             pass
         finally:
+            if slot:
+                self._leave(slot)
             if conn:
                 conn.finish()
             for s in (c, up):
@@ -454,32 +496,36 @@ class CatchServer:
     def _relay(self, c, u, conn):
         c.settimeout(None)
         u.settimeout(None)
-        open_ = [c, u]
-        while open_ and self.running:
-            r, _, _ = select.select(open_, [], [], IDLE_TIMEOUT)
-            if not r:
-                return
-            for s in r:
-                try:
-                    d = s.recv(65536)
-                except OSError:
-                    d = b""
-                dst = u if s is c else c
-                if not d:
-                    open_.remove(s)
-                    if s is c:                       # klien selesai kirim: teruskan EOF, tetap tunggu balasan server
-                        try:
-                            u.shutdown(socket.SHUT_WR)
-                        except OSError:
-                            pass
-                    else:
-                        return
-                    continue
-                (conn.from_client if s is c else conn.from_server)(d)
-                try:
-                    dst.sendall(d)
-                except OSError:
+        # not select.select(): it raises ValueError for file descriptors >= 1024
+        with getattr(selectors, "PollSelector", selectors.SelectSelector)() as sel:
+            for s in (c, u):
+                sel.register(s, selectors.EVENT_READ)
+            while sel.get_map() and self.running:
+                ready = sel.select(IDLE_TIMEOUT)
+                if not ready:
                     return
+                for key, _ in ready:
+                    s = key.fileobj
+                    try:
+                        d = s.recv(65536)
+                    except OSError:
+                        d = b""
+                    dst = u if s is c else c
+                    if not d:
+                        sel.unregister(s)
+                        if s is c:                   # klien selesai kirim: teruskan EOF, tetap tunggu balasan server
+                            try:
+                                u.shutdown(socket.SHUT_WR)
+                            except OSError:
+                                pass
+                        else:
+                            return
+                        continue
+                    (conn.from_client if s is c else conn.from_server)(d)
+                    try:
+                        dst.sendall(d)
+                    except OSError:
+                        return
 
 
 # ---------- ringkasan & laporan ----------
@@ -504,7 +550,7 @@ def aggregate_paths(events):
     """Gabung event HTTP polos: (host, metode, path) -> hitungan, status, redirect. Terurut dari yang paling sering."""
     groups = {}
     for e in events:
-        if e.get("tls"):
+        if e.get("tls") or e.get("loop"):
             continue
         key = (e.get("host") or "", int(e.get("port") or 80), e.get("method") or "", (e.get("path") or "/").split("?", 1)[0])
         g = groups.setdefault(key, {"host": key[0], "port": key[1], "method": key[2], "path": key[3], "count": 0,
@@ -533,7 +579,7 @@ def bug_candidates(events):
             out.append(f"{host}{seg}")
 
     for e in events:
-        if e.get("tls"):
+        if e.get("tls") or e.get("loop"):
             continue
         st = e.get("status")
         if st is not None and int(st) < 400:
@@ -546,6 +592,8 @@ def bug_candidates(events):
 
 def fmt_event(e, phase="done"):
     """Satu baris tampilan live."""
+    if e.get("loop"):
+        return f"{e['ts']} LOOP   {e['host']}:{e['port']}  [{e['note']}]"
     if e.get("tls"):
         return f"{e['ts']} TLS    {e.get('sni') or e['host'] or '?'}:{e['port']}" + (f"  [{e['note']}]" if e.get("note") else "")
     tail = ""
@@ -559,7 +607,7 @@ def fmt_event(e, phase="done"):
 
 
 def render_markdown(events, source=""):
-    ev = [e for e in events if not e.get("tls")]
+    ev = [e for e in events if not e.get("tls") and not e.get("loop")]
     tls = [e for e in events if e.get("tls")]
     L = ["# Path HTTP tertangkap", ""]
     if source:

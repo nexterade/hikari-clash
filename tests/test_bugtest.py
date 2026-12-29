@@ -992,6 +992,24 @@ class Profile(unittest.TestCase):
         self.assertEqual(b.profile_candidates(p, "sni"), ["b.com"])
         self.assertEqual(b.profile_candidates(p, "host"), [])
 
+    def test_history_file_lists_only_values_and_migrates_old_format(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = b.profile_path(d, "xl")
+            old = b.load_profile(path, "xl")
+            b.update_profile(old, self.variants({"a.com"}), "2026-11-27 10:00:00")
+            os.makedirs(os.path.dirname(path))
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"operator": "xl", "entri": old["entri"]}, f)
+            p = b.load_profile(path, "xl")
+            self.assertEqual(b.profile_candidates(p, "sni"), ["a.com"])
+            b.save_profile(path, p)
+            with open(path, encoding="utf-8") as f:
+                view = json.load(f)
+            self.assertEqual(view["sni"], ["a.com"])
+            self.assertNotIn("entri", view)
+            self.assertTrue(os.path.isfile(path + ".bak"))
+            self.assertEqual(b.load_profile(path, "xl")["entri"], old["entri"])
+
     def test_lazy_profile_gives_bug_and_ip(self):
         vs, _ = b.build_lazy_variants([LZ_NODE], ["x.example"])
         for v in vs:

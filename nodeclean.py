@@ -11,8 +11,8 @@ Aturan:
      dengan alasan "trim" (tidak dikembalikan otomatis).
   4. Node yang dilewati tester (UDP: hysteria/tuic/wireguard) tidak dianggap mati dan tidak disentuh.
 
-Tes yang dipakai tester offline hanya DNS -> TCP -> TLS ke server node: "gagal" berarti server tidak terjangkau dari
-jaringan ini, bukan "proxy tidak tembus". Hasil hanya sah untuk operator/jaringan tempat tes dijalankan.
+The menu tests nodes with a real Mihomo URL-test; DNS -> TCP -> TLS is only a fallback without a core and cannot
+detect an expired account. Results are only valid for the operator/network the test ran on.
 """
 
 import json
@@ -143,6 +143,58 @@ def plan_clean(entries, results, state, now=None, threshold=DEFAULT_THRESHOLD, m
 
     out["files"], out["state"] = files, st
     return out
+
+
+def account_key(node):
+    """Credential shared by all variants of one account (None when the node has none)."""
+    cred = node.get("uuid") or node.get("password")
+    return (str(node.get("type", "")).lower(), str(cred)) if cred else None
+
+
+def find_dead_accounts(entries, results):
+    """Accounts where no variant passed (likely expired). results align with dedupe(entries)[0].
+    Only accounts that still have a node in active/trial are returned."""
+    groups = {}
+    for e, r in zip(dedupe(entries)[0], results):
+        key = account_key(e["node"])
+        if key is None:
+            continue
+        g = groups.setdefault(key, {"key": key, "names": [], "ok": 0, "failed": 0, "in_use": 0, "status": ""})
+        g["names"].append(str(e["node"].get("name", "?")))
+        g["in_use"] += e["src"] != DEAD_FILE
+        if is_skipped(r):
+            continue
+        if r.get("ok"):
+            g["ok"] += 1
+        else:
+            g["failed"] += 1
+            g["status"] = g["status"] or str(r.get("status", ""))
+    out = [g for g in groups.values() if not g["ok"] and g["failed"] and g["in_use"]]
+    for g in out:
+        g["label"] = min(g["names"], key=len)
+    return out
+
+
+def remove_accounts(plan, keys):
+    """Move every variant of the given accounts from active/trial to dead.yaml (not a permanent delete;
+    a variant that passes a later test is restored). Updates the plan in place and returns the moved count."""
+    keys, moved = set(keys), {}
+    for name in (ACTIVE_FILE, TRIAL_FILE):
+        keep = []
+        for node in plan["files"][name]:
+            if account_key(node) in keys:
+                k = node_key(node)
+                s = plan["state"]["nodes"].setdefault(k, {"fails": 0, "last_fail": 0, "name": ""})
+                s["reason"], s["origin"] = "expired", name
+                plan["files"][DEAD_FILE].append(node)
+                moved[k] = node
+            else:
+                keep.append(node)
+        plan["files"][name] = keep
+    for field in ("pending", "quarantine", "restore", "trimmed"):
+        plan[field] = [x for x in plan[field] if node_key(x["node"]) not in moved]
+    plan["expired"] = list(moved.values())
+    return len(moved)
 
 
 def run_plan(entries, test_fn, state, **kw):
