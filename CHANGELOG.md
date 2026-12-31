@@ -4,6 +4,11 @@ Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); atu
 Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.37.0] - 2026-12-31
+
+### Added
+- Web: engine loading percentage, terminal-style redesign, animated background, diagonal menu, marquee, "How it works" carousel, YAML highlighting and a wrap toggle. Motion is reduced when the system asks for it.
+
 ## [0.36.0] - 2026-12-31
 
 ### Added
