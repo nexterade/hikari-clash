@@ -1,8 +1,11 @@
-# 🧾 Riwayat Template (v0.3 → v2.1)
+# 🧾 Riwayat Template (v0.3 → v2.2)
 
 > [← Kembali ke README](../README.md) · [Dokumentasi lainnya](../README.md#-dokumentasi)
 
 Perbedaan antar versi `template/config_v*.yaml`, terbaru di atas. Template master lama dibiarkan utuh; salinan kerja `template/template.yaml` tidak ikut berubah — ganti lewat menu `2 → 2`.
+
+## v2.2 vs v2.1
+Every group `url` and provider `health-check.url` now uses HTTPS (`https://www.gstatic.com/generate_204`), which removes the Mihomo warning and prevents hijacked HTTP replies from passing as healthy. Nothing else changed. Not yet tested on a device.
 
 ## v2.1 vs v2.0
 Fokus: auto mode tidak "bengong" saat node banyak. Grup, provider, rule, dan DNS sama dengan v2.0. (1) 🧩 INJECT: 🪲 OPERATOR jadi pilihan pertama (default), sehingga url-test hanya mengetes node operator aktif. (2) 🗃️ UPDATER: 🪲 OPERATOR → 💫 AUTO MODE → 🎮 DIRECT. (3) 💫 `<OP>` AUTO, 💫 AUTO MODE, 💫 FALLBACK: `interval` 300 → 600, `timeout` 5000 → 3000, `tolerance` 50 → 100 (url-test). (4) `health-check` semua provider: `interval` 300 → 1800 (mengurangi tes ganda). Angka di poin 3–4 tebakan awal, belum diuji di perangkat. Kalau auto mode terasa terlalu lambat memilih node, naikkan kembali `timeout`/turunkan `interval` di `template/template.yaml`.

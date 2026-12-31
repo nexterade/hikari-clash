@@ -4,6 +4,11 @@ Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); atu
 Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.35.0] - 2026-12-31
+
+### Fixed
+- **Mihomo warned "It is recommended to use HTTPS" on start:** new template v2.2 uses HTTPS for every group and provider health-check URL. Switch your working template (menu `2 → 2`), regenerate (`1 → 3`) and reinstall.
+
 ## [0.34.0] - 2026-12-29
 
 ### Added

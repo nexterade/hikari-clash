@@ -73,7 +73,7 @@ Managing a Mihomo config across three platforms is a hassle: different ports, di
 ```mermaid
 flowchart LR
     A[URI link<br/>vless / vmess / trojan] --> B[hikari_converter.py]
-    T[template/config_v2.1.yaml<br/>neutral template] --> B
+    T[template/config_v2.2.yaml<br/>neutral template] --> B
     R[ruleset/] --> B
     B --> P{Choose platform}
     P --> X[📱 Box<br/>hasil/full_config_box/]

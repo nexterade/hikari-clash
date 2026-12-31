@@ -42,7 +42,7 @@ class Paths(unittest.TestCase):
         self.assertIn("config_v1.2.yaml", masters)          # v1.2 tetap utuh
         self.assertIn("config_v1.3.yaml", masters)          # v1.3 tetap utuh
         self.assertIn("config_v2.0.yaml", masters)          # v2.0 tetap utuh
-        self.assertEqual(masters[-1], "config_v2.1.yaml")
+        self.assertEqual(masters[-1], "config_v2.2.yaml")
         self.assertEqual([f for f in os.listdir(ROOT) if f.startswith("config-template")], [])
 
 
@@ -276,6 +276,16 @@ class Tools(unittest.TestCase):
             srv.close()
         r = nodetest.test_node({"name": "x", "type": "vless", "server": "127.0.0.1", "port": port, "uuid": "u"}, timeout=1)
         self.assertFalse(r["ok"])
+
+
+class TemplateV22Https(unittest.TestCase):
+    """Template v2.2: every health-check URL uses HTTPS."""
+
+    def test_all_test_urls_are_https(self):
+        cfg = h.load_template_cfg(os.path.join(h.TEMPLATE_DIR, "config_v2.2.yaml"))
+        urls = {g["url"] for g in cfg["proxy-groups"] if "url" in g}
+        urls |= {p["health-check"]["url"] for p in cfg["proxy-providers"].values() if "health-check" in p}
+        self.assertEqual(urls, {"https://www.gstatic.com/generate_204"})
 
 
 if __name__ == "__main__":

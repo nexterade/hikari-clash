@@ -25,7 +25,7 @@ hikari-clash/
 ├── httpcatch.py                 # Penangkap path HTTP ("bug catcher"): proxy lokal, catat path/redirect/status   (menu 5 → 5 → 4)
 ├── template/
 │   ├── sniffer_only.yaml        # Config pengintai: tanpa node, semua DIRECT (bukan template konversi; tidak ikut glob config_v*.yaml)
-│   ├── config_v2.1.yaml         # Template master terbaru (satu config semua operator; auto mode lebih ringan)
+│   ├── config_v2.2.yaml         # Latest master template (HTTPS health checks)
 │   ├── config_v2.0.yaml         # Template master lama (satu config semua operator; dibiarkan utuh)
 │   ├── config_v1.3.yaml         # Template master lama (💫 FALLBACK, 🗃️ UPDATER; dibiarkan utuh)
 │   ├── config_v1.2.yaml         # Template master lama (dibiarkan utuh)

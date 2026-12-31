@@ -254,8 +254,8 @@ class TemplateV21(unittest.TestCase):
         self.g = {x["name"]: x for x in self.cfg["proxy-groups"]}
 
     def test_latest_and_multi(self):
-        self.assertEqual([os.path.basename(p) for p in h.list_master_templates()][-1], "config_v2.1.yaml")
-        self.assertEqual(h.template_version(h.find_template()), "2.1")
+        self.assertEqual([os.path.basename(p) for p in h.list_master_templates()][-1], "config_v2.2.yaml")
+        self.assertEqual(h.template_version(h.find_template()), "2.2")
         self.assertTrue(h.is_multi_operator(self.cfg))
 
     def test_operator_first_and_updater_chain(self):
