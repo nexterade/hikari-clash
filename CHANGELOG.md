@@ -4,6 +4,11 @@ Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); atu
 Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.39.0] - 2027-01-01
+
+### Changed
+- Web: dark neuro noise theme (WebGL shader, follows touch and scroll) replaces the starfield and scenery. A dark gradient is shown without WebGL.
+
 ## [0.38.0] - 2026-12-31
 
 ### Added

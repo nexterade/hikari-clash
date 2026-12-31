@@ -1,10 +1,10 @@
 # Third-party notices
 
-The starfield and `scene.svg` are adapted from "big-things".
+`neuro.js` uses the "Neuro Noise" GLSL shader.
 
 The MIT License (MIT)
 
-Copyright (c) 2026 Adriena Cribb (https://codepen.io/adriena/pen/GNyrxy)
+Copyright (c) 2026 Ksenia Kondrashova (https://codepen.io/ksenia-k/pen/vYwgrWv)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
