@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="rain" aria-hidden="true"></canvas><div class="blob" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas><img id="scene" src="scene.svg" alt="">
 <header><b>▸_ HIKARI <i>/.</i>CLASH</b><button id="menu" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button></header>
 <nav id="nav" inert><a href="#top">01 / Home</a><a href="#tool">02 / Converter</a><a href="#info">03 / How it works</a><a href="https://github.com/nexterade/hikari-clash">04 / GitHub ↗</a></nav>
 <main>
@@ -24,14 +24,16 @@
 <div><label for="sni">SNI OVERRIDE (optional)</label><input id="sni" autocapitalize="off"></div>
 <div><label for="host">WS HOST OVERRIDE (optional)</label><input id="host" autocapitalize="off"></div>
 </div>
+<details><summary>Advanced configuration</summary><div class="row"><div><label for="providers">PROXY PROVIDERS</label><select id="providers"><option value="lean">Only my nodes (separate file)</option><option value="merged">Merge nodes into config.yaml</option><option value="full">All template providers</option></select></div><div><label for="operator">OPERATOR</label><select id="operator"><option value="other">OTHER</option><option value="byu">BYU</option><option value="telkomsel">TELKOMSEL</option><option value="xl">XL</option><option value="axis">AXIS</option><option value="smartfren">SMARTFREN</option><option value="three">THREE</option><option value="indosat">INDOSAT</option></select></div><div><label for="rules">RULE PROVIDERS</label><select id="rules"><option value="remote">Keep, download by core</option><option value="bundle">Keep and bundle in ZIP</option><option value="none">Remove rule sets</option></select></div><div><label for="subs">SUBSCRIPTION PROVIDER</label><select id="subs"><option value="1">Include</option><option value="">Exclude</option></select></div><div><label for="mode">MODE</label><select id="mode"><option value="">Template</option><option value="rule">rule</option><option value="global">global</option><option value="direct">direct</option></select></div><div><label for="log-level">LOG LEVEL</label><select id="log-level"><option value="">Template</option><option value="silent">silent</option><option value="error">error</option><option value="warning">warning</option><option value="info">info</option><option value="debug">debug</option></select></div><div><label for="allow-lan">ALLOW LAN</label><select id="allow-lan"><option value="">Template</option><option value="true">On</option><option value="false">Off</option></select></div><div><label for="ipv6">IPV6</label><select id="ipv6"><option value="">Template</option><option value="true">On</option><option value="false">Off</option></select></div><div><label for="mixed-port">MIXED PORT</label><input id="mixed-port" inputmode="numeric" placeholder="Template"></div><div><label for="interval">HEALTH CHECK (seconds)</label><input id="interval" inputmode="numeric" placeholder="Template"></div><div><label for="secret">API SECRET</label><input id="secret" autocapitalize="off" placeholder="Template"></div></div></details>
 <button class="go" id="go" disabled>Loading engine…</button>
 <div id="log" role="status"></div>
 <div id="out" hidden>
-<div class="bar"><button id="wrap">Toggle wrap</button></div><label>config.yaml</label><pre id="config"></pre><div class="row"><button data-copy="config">Copy</button><button data-save="config" data-name="config.yaml">Download</button></div>
-<label>active.yaml (your nodes; put it in the matching proxy/&lt;operator&gt;/ folder)</label><pre id="provider"></pre><div class="row"><button data-copy="provider">Copy</button><button data-save="provider" data-name="active.yaml">Download</button></div>
+<button class="go" id="zip">Download ZIP (config + components)</button>
+<label for="file">FILE</label><select id="file"></select><pre id="view"></pre>
+<div class="bar"><button id="copy">Copy</button><button id="save">Download file</button><button id="wrap">Toggle wrap</button></div>
 </div>
 </div></section>
-<section id="info" class="reveal"><h2>How it works</h2><div id="track"><article><em>01</em><h3>Paste</h3><p>Add one vless, vmess or trojan link per line.</p></article><article><em>02</em><h3>Target</h3><p>Pick Box for Root, Nikki or OpenClash. SNI and WS Host overrides are optional.</p></article><article><em>03</em><h3>Build</h3><p>The CLI engine builds and validates the config from template v2.2.</p></article><article><em>04</em><h3>Install</h3><p>Download both files, place them on your device and restart the core.</p></article></div><div class="bar"><button data-go="-1" aria-label="Previous">←</button><button data-go="1" aria-label="Next">→</button></div></section>
+<section id="info" class="reveal"><h2>How it works</h2><div id="track"><article><em>01</em><h3>Paste</h3><p>Add one vless, vmess or trojan link per line.</p></article><article><em>02</em><h3>Target</h3><p>Pick Box for Root, Nikki or OpenClash. SNI and WS Host overrides are optional.</p></article><article><em>03</em><h3>Build</h3><p>The CLI engine builds and validates the config from template v2.2.</p></article><article><em>04</em><h3>Install</h3><p>Download the ZIP, extract it into your core folder and restart the core.</p></article></div><small>Swipe to see more.</small></section>
 </main><div class="fade" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script src="fx.js"></script>

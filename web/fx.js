@@ -24,16 +24,33 @@
   let n = still ? cmd.length : 0;
   (function type() { $('type').textContent = cmd.slice(0, n); if (n++ < cmd.length) setTimeout(type, 60); })();
 
-  // Parallax background and matrix rain.
-  addEventListener('scroll', () => still || document.querySelector('.blob').style.setProperty('--y', scrollY * -.15 + 'px'), { passive: true });
-  const c = $('rain'), x = c.getContext('2d');
-  let drops = [];
-  const size = () => { c.width = innerWidth; c.height = innerHeight; drops = Array.from({ length: Math.ceil(c.width / 16) }, () => Math.random() * c.height); };
-  size(); addEventListener('resize', size);
-  if (!still) setInterval(() => {
-    if (document.hidden) return;
-    x.fillStyle = '#14141430'; x.fillRect(0, 0, c.width, c.height);
-    x.fillStyle = '#2bee34'; x.font = '14px monospace';
-    drops.forEach((y, i) => { x.fillText((Math.random() * 16 | 0).toString(16), i * 16, y); drops[i] = y > c.height && Math.random() > .97 ? 0 : y + 16; });
-  }, 70);
+  // Starfield adapted from big-things (MIT, see THIRD_PARTY.md).
+  const c = $('sky'), x = c.getContext('2d');
+  const rand = (a, b) => a + Math.random() * (b - a);
+  let stars = [];
+  const star = () => {
+    const comet = Math.random() < .03;
+    return { x: rand(0, c.width), y: rand(0, c.height), r: rand(.5, comet ? 2 : 1.6), v: comet ? rand(3, 6) : rand(.05, .3), a: rand(.2, .9), comet };
+  };
+  const draw = () => {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const s of stars) {
+      s.x += s.v; s.y -= s.v;
+      if (s.x > c.width || s.y < 0) Object.assign(s, star(), { x: rand(-c.width / 2, c.width), y: c.height });
+      x.fillStyle = `rgba(226,225,${s.comet ? 224 : 180},${s.a})`;
+      x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
+      if (s.comet) for (let i = 1; i < 20; i++) { x.globalAlpha = 1 - i / 20; x.fillRect(s.x - s.v * i, s.y + s.v * i, 1.5, 1.5); }
+      x.globalAlpha = 1;
+    }
+    if (!still) requestAnimationFrame(draw);
+  };
+  const size = () => {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({ length: Math.min(300, c.width * .25 | 0) }, star);
+    if (still) draw();
+  };
+  addEventListener('resize', size);
+  size();
+  if (!still) draw();
+  addEventListener('scroll', () => still || $('scene').style.setProperty('--y', Math.max(0, 60 - scrollY * .1) + 'px'), { passive: true });
 })();

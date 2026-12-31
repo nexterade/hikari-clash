@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const go = $('go'), log = $('log');
-  let convert, template;
+  let convert, template, py;
 
   const text = async url => {
     const r = await fetch(url);
@@ -38,7 +38,7 @@
   async function boot() {
     await prefetch().catch(() => {});  // progress only: loadPyodide reports real failures
     step(70, 'starting Python');
-    const py = await loadPyodide();
+    py = await loadPyodide();
     step(82, 'loading YAML library');
     await py.loadPackage('pyyaml');
     step(90, 'loading CLASH engine');
@@ -46,7 +46,8 @@
     for (const [name, dir] of Object.entries(files)) py.FS.writeFile(name, await text(dir + name));
     template = await text('../template/config_v2.2.yaml');
     py.runPython('import sys; sys.path.insert(0, ".")');
-    convert = py.pyimport('bridge').convert;
+    bridge = py.pyimport('bridge');
+    convert = bridge.convert;
     step(100, 'ready');
     go.disabled = false;
     go.textContent = 'Convert';
@@ -59,35 +60,69 @@
         com ? `<s>${com}</s>` : `${pad}<b>${key}</b><u>${val}</u>`);
   };
 
+  let result, bridge;
+  const val = id => $(id).value;
+  const options = () => JSON.stringify({
+    ...Object.fromEntries(['sni', 'host', 'providers', 'operator', 'rules', 'mode', 'log-level', 'mixed-port', 'interval', 'secret'].map(k => [k, val(k).trim()])),
+    subs: !!val('subs'),
+    ...Object.fromEntries(['allow-lan', 'ipv6'].filter(val).map(k => [k, val(k) === 'true']))
+  });
+  const show = () => paint($('view'), result.files[val('file')]);
+  const download = (data, name, type) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
   go.onclick = () => {
     try {
-      const proxy = convert($('links').value, template, $('platform').value, $('sni').value, $('host').value);
-      const r = proxy.toJs({ dict_converter: Object.fromEntries });
+      const proxy = convert(val('links'), template, val('platform'), options());
+      result = proxy.toJs({ dict_converter: Object.fromEntries });
       proxy.destroy();
-      paint($('config'), r.config);
-      paint($('provider'), r.provider);
+      $('file').replaceChildren(...Object.keys(result.files).map(n => new Option(n, n)));
+      show();
       $('out').hidden = false;
-      log.textContent = [`${r.count} node(s) converted.`, ...r.errors, ...r.issues].join('\n');
+      log.textContent = [`${result.count} node(s) converted.`, ...result.errors, ...result.issues].join('\n');
     } catch (e) {
       $('out').hidden = true;
-      log.textContent = 'Conversion failed: ' + e.message;
+      log.textContent = 'Conversion failed: ' + e.message.trim().split('\n').pop();
     }
   };
 
-  document.addEventListener('click', async e => {
-    const { copy, save, name } = e.target.dataset;
-    if (copy) {
-      try { await navigator.clipboard.writeText($(copy).textContent); e.target.textContent = 'Copied'; }
-      catch { e.target.textContent = 'Copy failed'; }
+  // Any edit makes the shown output stale, so hide it until the next Convert.
+  $('tool').addEventListener('input', e => { if (e.target.id !== 'file') $('out').hidden = true; });
+  $('file').onchange = show;
+  $('save').onclick = () => download(result.files[val('file')], val('file').split('/').pop(), 'text/yaml');
+  $('copy').onclick = async e => {
+    try { await navigator.clipboard.writeText(result.files[val('file')]); e.target.textContent = 'Copied'; }
+    catch { e.target.textContent = 'Copy failed'; }
+  };
+
+  $('zip').onclick = async () => {
+    const button = $('zip'), label = button.textContent, rules = [], failed = [];
+    button.disabled = true;
+    try {
+      for (const [i, [path, url]] of result.rules.entries()) {
+        button.textContent = `Fetching rules ${i + 1}/${result.rules.length}…`;
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw Error(r.status);
+          py.FS.writeFile(`rule-${i}`, new Uint8Array(await r.arrayBuffer()));
+          rules.push([path, `rule-${i}`]);
+        } catch { failed.push(path); }
+      }
+      const proxy = bridge.make_zip(JSON.stringify(result.files), JSON.stringify(rules));
+      download(proxy.toJs(), `hikari-clash-${val('platform')}.zip`, 'application/zip');
+      proxy.destroy();
+      if (failed.length) log.textContent += `\nNot bundled (the core will download them): ${failed.join(', ')}`;
+    } catch (e) {
+      log.textContent = 'ZIP failed: ' + e.message;
     }
-    if (save) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([$(save).textContent], { type: 'text/yaml' }));
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }
-  });
+    button.disabled = false;
+    button.textContent = label;
+  };
 
   boot().catch(e => { go.textContent = 'Engine failed to load'; log.textContent = e.message; });
 })();

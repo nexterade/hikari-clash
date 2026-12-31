@@ -4,6 +4,14 @@ Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); atu
 Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.38.0] - 2026-12-31
+
+### Added
+- Web: ZIP download, advanced options, lean/merged/full proxy providers and remote/bundled/removed rule providers.
+
+### Changed
+- Web: starfield background replaces the matrix rain; the carousel arrow buttons are gone.
+
 ## [0.37.0] - 2026-12-31
 
 ### Added
