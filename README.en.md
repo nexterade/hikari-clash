@@ -35,6 +35,9 @@ one template → ready for **Box for Root**, **Nikki**, and **OpenClash**
 
 ---
 
+## 🌐 Web version
+Serve the repository root (GitHub Pages or `python3 -m http.server`) and open `web/`.
+
 ## 💡 Why Hikari?
 
 Managing a Mihomo config across three platforms is a hassle: different ports, different paths, Android features (tun, per-app) clash with OpenWrt, and almost every converter needs the internet. Hikari /.CLASH solves that:

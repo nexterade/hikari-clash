@@ -4,6 +4,11 @@ Versi aplikasi mengikuti [Semantic Versioning](https://semver.org/lang/id/); atu
 Entri dari 0.32.1 ditulis dalam bahasa Inggris; entri sebelumnya tetap dalam bahasa Indonesia.
 Penomoran template (`config_v*.yaml`) terpisah — lihat [docs/template-changelog.md](docs/template-changelog.md).
 
+## [0.36.0] - 2026-12-31
+
+### Added
+- **Web version** (`web/`): convert vless, vmess and trojan links into a config for Box, Nikki or OpenClash in the browser, using the CLI engine, with optional SNI and WS Host override.
+
 ## [0.35.0] - 2026-12-31
 
 ### Fixed

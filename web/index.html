@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HIKARI /.CLASH Web</title>
+<style>
+:root{color-scheme:dark;--bg:#141414;--p:#181818;--l:#2b2b2b;--t:#f2f2f2;--m:#a7a7a7;--a:#2bee34}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:20px 14px 40px}h1{font:700 22px ui-monospace,monospace;margin:0}h1 i{color:var(--a);font-style:normal}
+p{color:var(--m)}label{display:block;font:12px ui-monospace,monospace;color:var(--m);margin:12px 0 4px}
+textarea,input,select,button{width:100%;font:13px ui-monospace,monospace;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:8px;padding:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+button{cursor:pointer;margin-top:14px}button.go{background:var(--a);color:#08210a;font-weight:700}button:disabled{opacity:.5;cursor:wait}
+pre{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:10px;max-height:300px;overflow:auto;font-size:12px}
+#log{color:var(--a);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>HIKARI <i>/.</i>CLASH</h1>
+<p>Turn proxy links into a Mihomo config. It runs the CLI’s own Python code in your browser; your links are not uploaded.</p>
+<label for="links">PROXY LINKS (vless, vmess, trojan; one per line)</label>
+<textarea id="links" rows="7" spellcheck="false" autocapitalize="off"></textarea>
+<div class="row">
+<div><label for="platform">TARGET</label><select id="platform"><option value="box">Box for Root</option><option value="nikki">Nikki</option><option value="openclash">OpenClash</option></select></div>
+<div><label for="sni">SNI OVERRIDE (optional)</label><input id="sni" autocapitalize="off"></div>
+<div><label for="host">WS HOST OVERRIDE (optional)</label><input id="host" autocapitalize="off"></div>
+</div>
+<button class="go" id="go" disabled>Loading engine…</button>
+<div id="log" role="status"></div>
+<div id="out" hidden>
+<label>config.yaml</label><pre id="config"></pre><div class="row"><button data-copy="config">Copy</button><button data-save="config" data-name="config.yaml">Download</button></div>
+<label>active.yaml (your nodes; put it in the matching proxy/&lt;operator&gt;/ folder)</label><pre id="provider"></pre><div class="row"><button data-copy="provider">Copy</button><button data-save="provider" data-name="active.yaml">Download</button></div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
